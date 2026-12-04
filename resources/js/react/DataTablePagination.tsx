@@ -1,5 +1,4 @@
-import { mergeProps } from '@base-ui/react/merge-props'
-import { useRender } from '@base-ui/react/use-render'
+import { parts } from './parts'
 import { useDataTableContext } from './context'
 import type { DataTablePaginationProps } from './types'
 
@@ -9,16 +8,11 @@ import type { DataTablePaginationProps } from './types'
 export function DataTablePagination({ children, render, ...props }: DataTablePaginationProps) {
   const { pagination } = useDataTableContext()
 
-  return useRender({
-    defaultTagName: 'nav',
-    enabled: pagination !== null,
-    render,
-    props: mergeProps<'nav'>(
-      {
-        children:
-          pagination && (typeof children === 'function' ? children({ pagination }) : children),
-      },
-      props,
-    ),
-  })
+  if (!pagination) return null
+
+  return (
+    <parts.Pagination {...props} render={render}>
+      {typeof children === 'function' ? children({ pagination }) : children}
+    </parts.Pagination>
+  )
 }

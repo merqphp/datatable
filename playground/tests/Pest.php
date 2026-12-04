@@ -5,4 +5,4 @@ use Tests\TestCase;
 
 pest()->extend(TestCase::class)->use(RefreshDatabase::class)->in('Browser');
 
-dataset('frontends', ['react', 'vue']);
+dataset('frontends', ['react', 'vue', 'vue-reka']);

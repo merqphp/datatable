@@ -12,6 +12,7 @@ export default defineConfig({
   pack: {
     entry: {
       'react/index': 'resources/js/react/index.ts',
+      'vue/reka/index': 'resources/js/vue/reka/index.ts',
       'vue/index': 'resources/js/vue/index.ts',
     },
     outDir: 'dist',
@@ -35,7 +36,7 @@ export default defineConfig({
       vue({ isProduction: true }),
     ],
     deps: {
-      alwaysBundle: [/^@tanstack\//, /^@base-ui\//, /^reka-ui(?:\/|$)/],
+      alwaysBundle: [/^@tanstack\//, /^@ui-sdk\//, /^reka-ui(?:\/|$)/],
     },
   },
 })

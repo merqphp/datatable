@@ -38,13 +38,21 @@ it('paginates each source through Inertia and resets the page when its size chan
         ->assertScript('window.paginationDocument === document')
         ->assertScript('window.paginationReloadOnly', ['users']);
 
+    $page->click('Previous')
+        ->assertSee('Page 1 of 3')
+        ->assertSee('User 01')
+        ->assertButtonDisabled('Previous')
+        ->assertQueryStringHas('page', '1')
+        ->click('Next')
+        ->assertSee('Page 2 of 3');
+
     $page->click('Next')
         ->assertSee('User 05')
         ->assertSee('User 06')
         ->assertSee('Page 3 of 3')
         ->assertButtonDisabled('Next');
 
-    $page->back()
+    $page->click('Previous')
         ->assertSee('Page 2 of 3')
         ->assertSee('User 03')
         ->assertDontSee('User 05');

@@ -1,4 +1,4 @@
-import type { useRender } from '@base-ui/react/use-render'
+import type { PartProps } from '@ui-sdk/react/primitive'
 import type { ComponentType, ReactNode } from 'react'
 import type {
   DataTableCellValue,
@@ -65,10 +65,7 @@ export interface DataTableRootProps<ResourceValue = unknown> {
 /**
  * Pagination layout, rendering options and native navigation attributes.
  */
-export interface DataTablePaginationProps extends Omit<
-  useRender.ComponentProps<'nav'>,
-  'children'
-> {
+export interface DataTablePaginationProps extends Omit<PartProps<'nav'>, 'children'> {
   /**
    * Pagination layout with access to the server state.
    */
@@ -78,10 +75,7 @@ export interface DataTablePaginationProps extends Omit<
 /**
  * Rendering options and native attributes for a pagination button.
  */
-export interface DataTablePaginationButtonProps extends Omit<
-  useRender.ComponentProps<'button'>,
-  'children'
-> {
+export interface DataTablePaginationButtonProps extends Omit<PartProps<'button'>, 'children'> {
   /**
    * Button content with access to the destination and availability.
    */
@@ -101,7 +95,7 @@ export interface DataTablePerPageProps {
 /**
  * Column definition, rendering options and native heading attributes.
  */
-export interface DataTableHeadingProps extends Omit<useRender.ComponentProps<'th'>, 'children'> {
+export interface DataTableHeadingProps extends Omit<PartProps<'th'>, 'children'> {
   /**
    * Column definition used to render the heading.
    */
@@ -117,7 +111,7 @@ export interface DataTableHeadingProps extends Omit<useRender.ComponentProps<'th
  * Row data, rendering options and native row attributes.
  */
 export interface DataTableRowProps<ResourceValue = unknown> extends Omit<
-  useRender.ComponentProps<'tr'>,
+  PartProps<'tr'>,
   'children'
 > {
   /**
@@ -134,7 +128,7 @@ export interface DataTableRowProps<ResourceValue = unknown> extends Omit<
 /**
  * Cell value, rendering options and native cell attributes.
  */
-export interface DataTableCellProps extends Omit<useRender.ComponentProps<'td'>, 'children'> {
+export interface DataTableCellProps extends Omit<PartProps<'td'>, 'children'> {
   /**
    * Cell value received from the backend.
    */

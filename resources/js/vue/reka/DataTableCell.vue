@@ -8,7 +8,7 @@
 
 <script setup lang="ts">
 import { Primitive, useForwardExpose } from 'reka-ui'
-import DataTableCellContent from './DataTableCellContent.vue'
+import DataTableCellContent from '../DataTableCellContent.vue'
 import type { DataTableCellProps } from './types'
 
 withDefaults(defineProps<DataTableCellProps>(), {

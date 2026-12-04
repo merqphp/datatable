@@ -1,5 +1,5 @@
-import { mergeProps } from '@base-ui/react/merge-props'
-import { useRender } from '@base-ui/react/use-render'
+import { paginationButtonState, type PageDestination } from '../shared/primitive'
+import { parts } from './parts'
 import { useDataTableContext } from './context'
 import type { DataTablePaginationButtonProps } from './types'
 
@@ -12,35 +12,22 @@ function DataTablePaginationButton({
   render,
   disabled: disabledProp,
   ...props
-}: DataTablePaginationButtonProps & { destination: 'prevPageUrl' | 'nextPageUrl' }) {
+}: DataTablePaginationButtonProps & { destination: PageDestination }) {
   const { pagination, visit } = useDataTableContext()
-  const href = pagination?.[destination] ?? null
-  const disabled = disabledProp || !href
+  if (!pagination) return null
 
-  return useRender({
-    defaultTagName: 'button',
-    enabled: pagination !== null,
-    state: { disabled },
-    render,
-    props: mergeProps<'button'>(
-      {
-        type: 'button',
-        disabled,
-        'aria-disabled': disabled,
-        onClick: (event) => {
-          if (event.defaultPrevented) return
-
-          event.preventDefault()
-
-          if (!disabled && href) visit(href)
-        },
-        children:
-          pagination &&
-          (typeof children === 'function' ? children({ pagination, href, disabled }) : children),
-      },
-      props,
-    ),
-  })
+  const state = paginationButtonState(pagination, destination, disabledProp)
+  return (
+    <parts.PageButton
+      {...props}
+      render={render}
+      target={state.href}
+      unavailable={state.disabled}
+      visit={visit}
+    >
+      {typeof children === 'function' ? children(state) : children}
+    </parts.PageButton>
+  )
 }
 
 /**

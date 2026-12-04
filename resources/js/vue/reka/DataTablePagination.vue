@@ -6,8 +6,8 @@
 
 <script setup lang="ts">
 import { Primitive, useForwardExpose } from 'reka-ui'
-import type { DataTablePaginationSlotProps } from '../shared'
-import { useDataTableContext } from './context'
+import type { DataTablePaginationSlotProps } from '../../shared'
+import { useDataTableContext } from '../context'
 import type { DataTablePaginationProps } from './types'
 
 withDefaults(defineProps<DataTablePaginationProps>(), { as: 'nav' })

@@ -17,6 +17,10 @@
         "./vue": {
             "types": "./dist/vue/index.d.ts",
             "import": "./dist/vue/index.js"
+        },
+        "./vue/reka": {
+            "types": "./dist/vue/reka/index.d.ts",
+            "import": "./dist/vue/reka/index.js"
         }
     },
     "scripts": {
@@ -51,7 +55,6 @@
         }
     },
     "devDependencies": {
-        "@base-ui/react": "^1.9.0",
         "@inertiajs/core": "^3.11.0",
         "@inertiajs/react": "^3.11.0",
         "@inertiajs/vue3": "^3.11.0",
@@ -59,6 +62,9 @@
         "@tanstack/vue-table": "^9.3.1",
         "@types/node": "^24.0.0",
         "@types/react": "^19.3.0",
+        "@ui-sdk/core": "0.1.0-beta.24",
+        "@ui-sdk/react": "0.1.0-beta.24",
+        "@ui-sdk/vue": "0.1.0-beta.24",
         "concurrently": "^10.0.7",
         "react": "^19.3.1",
         "reka-ui": "^2.11.0",

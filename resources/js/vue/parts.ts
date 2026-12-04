@@ -1,0 +1,107 @@
+import { usePart } from '@ui-sdk/vue/primitive'
+import { defineComponent, h, useId, type SlotsType, type VNode } from 'vue'
+import {
+  paginationButtonState,
+  tableElements,
+  tablePrimitive,
+  type PageDestination,
+} from '../shared/primitive'
+import type { DataTablePaginationButtonSlotProps, DataTablePaginationSlotProps } from '../shared'
+import DataTableCellContent from './DataTableCellContent.vue'
+import { useDataTableContext } from './context'
+import type {
+  DataTableRenderScope,
+  DataTableCellProps,
+  DataTableHeadingProps,
+  DataTablePaginationButtonProps,
+} from './types'
+
+type TableSlots<Content> = SlotsType<{
+  default?: (content: Content) => VNode[]
+  render?: (scope: DataTableRenderScope) => VNode[]
+}>
+
+export const DataTableHeading = defineComponent(
+  (props: DataTableHeadingProps, { slots }) =>
+    usePart(tablePrimitive, 'heading', undefined, undefined, {
+      tag: tableElements.heading,
+      children: () => slots.default?.({ column: props.column }) ?? props.column.title,
+    }),
+  {
+    name: 'DataTableHeading',
+    props: ['column'],
+    inheritAttrs: false,
+    slots: Object as TableSlots<DataTableHeadingProps>,
+  },
+)
+
+export const DataTableCell = defineComponent(
+  (props: DataTableCellProps, { slots }) =>
+    usePart(tablePrimitive, 'cell', undefined, undefined, {
+      tag: tableElements.cell,
+      children: () =>
+        slots.default?.({ cell: props.cell }) ?? h(DataTableCellContent, { cell: props.cell }),
+    }),
+  {
+    name: 'DataTableCell',
+    props: ['cell'],
+    inheritAttrs: false,
+    slots: Object as TableSlots<DataTableCellProps>,
+  },
+)
+
+export const DataTablePagination = defineComponent(
+  (_, { slots }) => {
+    const { pagination } = useDataTableContext()
+    const render = usePart(tablePrimitive, 'pagination', undefined, undefined, {
+      tag: tableElements.pagination,
+      children: () => pagination.value && slots.default?.({ pagination: pagination.value }),
+    })
+    return () => pagination.value && render()
+  },
+  {
+    name: 'DataTablePagination',
+    inheritAttrs: false,
+    slots: Object as TableSlots<DataTablePaginationSlotProps>,
+  },
+)
+
+function paginationButton(name: string, destination: PageDestination) {
+  return defineComponent(
+    (props: DataTablePaginationButtonProps, { slots }) => {
+      const id = useId()
+      const { pagination, visit } = useDataTableContext()
+      const state = () =>
+        pagination.value && paginationButtonState(pagination.value, destination, props.disabled)
+      const render = usePart(
+        tablePrimitive,
+        'page-button',
+        () => {
+          const button = state()
+          return { id, target: button?.href ?? null, unavailable: button?.disabled ?? true, visit }
+        },
+        undefined,
+        {
+          tag: tableElements['page-button'],
+          children: () => {
+            const button = state()
+            return button && slots.default?.(button)
+          },
+        },
+      )
+      return () => pagination.value && render()
+    },
+    {
+      name,
+      props: { disabled: Boolean },
+      inheritAttrs: false,
+      slots: Object as TableSlots<DataTablePaginationButtonSlotProps>,
+    },
+  )
+}
+
+export const DataTablePaginationPrevious = paginationButton(
+  'DataTablePaginationPrevious',
+  'prevPageUrl',
+)
+export const DataTablePaginationNext = paginationButton('DataTablePaginationNext', 'nextPageUrl')

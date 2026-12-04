@@ -1,11 +1,10 @@
-import { DataTableRow as BaseDataTableRow, type DataTableRowProps } from '@merq/datatable/react'
+import { DataTableRow as Row, type DataTableRowValue } from '@merq/datatable/react'
+import DataTableCell from './DataTableCell'
 
-/**
- * Style the headless table row with Tailwind utilities.
- */
-export default function DataTableRow<ResourceValue = unknown>({
-  className,
-  ...props
-}: DataTableRowProps<ResourceValue>) {
-  return <BaseDataTableRow className={`border-b border-gray-200 ${className ?? ''}`} {...props} />
+export default function DataTableRow({ row }: { row: DataTableRowValue }) {
+  return (
+    <Row row={row} className="border-b border-gray-200">
+      {({ cells }) => cells.map((cell) => <DataTableCell key={cell.column} cell={cell} />)}
+    </Row>
+  )
 }

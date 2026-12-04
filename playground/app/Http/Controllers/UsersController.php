@@ -21,7 +21,7 @@ class UsersController extends Controller
             default => $query,
         };
 
-        return Inertia::render('Users', [
+        return Inertia::render($request->route('frontend') === 'vue-reka' ? 'Reka/Users' : 'Users', [
             'users' => Table::make($users)->withColumns([
                 Text::make('Name')->name('name'),
                 Email::make('Email')->name('email'),

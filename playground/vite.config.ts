@@ -26,6 +26,9 @@ export default defineConfig({
       '@merq/datatable/react': fileURLToPath(
         new URL('./vendor/merq/datatable/dist/react/index.js', import.meta.url),
       ),
+      '@merq/datatable/vue/reka': fileURLToPath(
+        new URL('./vendor/merq/datatable/dist/vue/reka/index.js', import.meta.url),
+      ),
       '@merq/datatable/vue': fileURLToPath(
         new URL('./vendor/merq/datatable/dist/vue/index.js', import.meta.url),
       ),

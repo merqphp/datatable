@@ -15,22 +15,32 @@
             :value="modelValue"
             @change="update(Number(($event.target as HTMLSelectElement).value))"
           >
-            <option v-for="option in options" :key="option" :value="option">
+            <option v-for="option in options" :value="option">
               {{ option }}
             </option>
           </select>
         </label>
       </DataTablePerPage>
       <span>Page {{ pagination.currentPage }} of {{ pagination.lastPage }}</span>
-      <DataTablePaginationPrevious as-child>
-        <button class="rounded-md border border-gray-300 px-3 py-1.5 disabled:opacity-40">
-          Previous
-        </button>
+      <DataTablePaginationPrevious>
+        <template #render="{ props }">
+          <button
+            v-bind="props"
+            class="rounded-md border border-gray-300 px-3 py-1.5 disabled:opacity-40"
+          >
+            Previous
+          </button>
+        </template>
       </DataTablePaginationPrevious>
-      <DataTablePaginationNext as-child>
-        <button class="rounded-md border border-gray-300 px-3 py-1.5 disabled:opacity-40">
-          Next
-        </button>
+      <DataTablePaginationNext>
+        <template #render="{ props }">
+          <button
+            v-bind="props"
+            class="rounded-md border border-gray-300 px-3 py-1.5 disabled:opacity-40"
+          >
+            Next
+          </button>
+        </template>
       </DataTablePaginationNext>
     </div>
   </DataTablePagination>

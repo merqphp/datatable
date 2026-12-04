@@ -22,6 +22,9 @@
             "@merq/datatable/react": [
                 "./vendor/merq/datatable/dist/react/index.d.ts"
             ],
+            "@merq/datatable/vue/reka": [
+                "./vendor/merq/datatable/dist/vue/reka/index.d.ts"
+            ],
             "@merq/datatable/vue": [
                 "./vendor/merq/datatable/dist/vue/index.d.ts"
             ]

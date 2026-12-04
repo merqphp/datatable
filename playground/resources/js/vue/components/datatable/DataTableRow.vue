@@ -1,19 +1,12 @@
 <template>
-  <DataTableRow v-bind="props" class="border-b border-gray-200" v-slot="slotProps">
-    <slot v-bind="slotProps" />
-  </DataTableRow>
+  <Row :row="row" class="border-b border-gray-200" v-slot="{ cells }">
+    <DataTableCell v-for="cell in cells" :key="cell.column" :cell="cell" />
+  </Row>
 </template>
 
-<script setup lang="ts" generic="ResourceValue = unknown">
-import {
-  DataTableRow,
-  type DataTableRowProps,
-  type DataTableRowSlotProps,
-} from '@merq/datatable/vue'
+<script setup lang="ts">
+import { DataTableRow as Row, type DataTableRowValue } from '@merq/datatable/vue'
+import DataTableCell from './DataTableCell.vue'
 
-const props = defineProps<DataTableRowProps<ResourceValue>>()
-
-defineSlots<{
-  default: (props: DataTableRowSlotProps<ResourceValue>) => unknown
-}>()
+defineProps<{ row: DataTableRowValue }>()
 </script>

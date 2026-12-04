@@ -13,7 +13,10 @@ export default function Users({ users }: { users: DataTableValue<User> }) {
           React
         </a>
         <a href="/vue/users" className="text-gray-600 hover:text-gray-950">
-          Vue
+          Vue · UI SDK
+        </a>
+        <a href="/vue-reka/users" className="text-gray-600 hover:text-gray-950">
+          Vue · Reka UI
         </a>
       </nav>
 

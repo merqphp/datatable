@@ -5,36 +5,39 @@
       <table aria-label="Composition" class="w-full border-collapse text-left text-sm">
         <thead>
           <tr>
-            <DataTableHeading
-              :column="columns[0]!"
-              class="border-b-2 border-gray-300 px-4 py-3"
-              as-child
-              v-slot="{ column }"
-            >
-              <th data-composed="heading">{{ column.title }}</th>
+            <DataTableHeading :column="columns[0]!" class="border-b-2 border-gray-300 px-4 py-3">
+              <template #render="{ props, children }">
+                <th v-bind="props" data-composed="heading"><component :is="children" /></th>
+              </template>
             </DataTableHeading>
           </tr>
         </thead>
         <tbody>
-          <DataTableRow
-            :row="rows[0]!"
-            :as="CustomRow"
-            class="border-b border-gray-200"
-            v-slot="{ cells }"
-          >
-            <DataTableCell
-              ref="cellRef"
-              :cell="cells[0]!"
-              class="cursor-pointer px-4 py-3"
-              tabindex="0"
-              as-child
-              @click="parentClicks++"
-              v-slot="{ cell }"
-            >
-              <td ref="childRef" data-composed="cell" class="font-medium" @click="childClicks++">
-                <strong><DataTableCellContent :cell="cell" /></strong>
-              </td>
-            </DataTableCell>
+          <DataTableRow :row="rows[0]!" class="border-b border-gray-200">
+            <template #render="{ props, children }">
+              <CustomRow v-bind="props"><component :is="children" /></CustomRow>
+            </template>
+            <template #default="{ cells }">
+              <DataTableCell
+                ref="cellRef"
+                :cell="cells[0]!"
+                class="cursor-pointer px-4 py-3"
+                tabindex="0"
+                @click="parentClicks++"
+              >
+                <template #render="{ props, children }">
+                  <td
+                    v-bind="props"
+                    ref="childRef"
+                    data-composed="cell"
+                    class="font-medium"
+                    @click="childClicks++"
+                  >
+                    <strong><component :is="children" /></strong>
+                  </td>
+                </template>
+              </DataTableCell>
+            </template>
           </DataTableRow>
         </tbody>
       </table>
@@ -52,13 +55,7 @@
 </template>
 
 <script setup lang="ts">
-import {
-  DataTableCell,
-  DataTableCellContent,
-  DataTableHeading,
-  DataTableRoot,
-  DataTableRow,
-} from '@merq/datatable/vue'
+import { DataTableCell, DataTableHeading, DataTableRoot, DataTableRow } from '@merq/datatable/vue'
 import { h, ref, useTemplateRef, type FunctionalComponent, type HTMLAttributes } from 'vue'
 import { compositionTable } from '../../composition'
 

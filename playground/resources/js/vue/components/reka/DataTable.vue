@@ -1,0 +1,21 @@
+<template>
+  <DataTableRoot :table="table" :reload-only="reloadOnly" v-slot="{ columns, rows }">
+    <table class="w-full border-collapse text-left text-sm" v-bind="$attrs">
+      <DataTableHeader :columns="columns" />
+      <tbody>
+        <DataTableRow v-for="row in rows" :key="row.key" :row="row" />
+      </tbody>
+    </table>
+    <DataTablePagination />
+  </DataTableRoot>
+</template>
+
+<script setup lang="ts">
+import { DataTableRoot, type DataTableValue } from '@merq/datatable/vue/reka'
+import DataTableHeader from './DataTableHeader.vue'
+import DataTableRow from './DataTableRow.vue'
+import DataTablePagination from './DataTablePagination.vue'
+
+defineProps<{ table: DataTableValue; reloadOnly?: string[] }>()
+defineOptions({ inheritAttrs: false })
+</script>

@@ -1,0 +1,54 @@
+import { definePrimitive } from '@ui-sdk/core'
+import type { DataTablePaginationValue } from './types'
+
+export type PageDestination = 'prevPageUrl' | 'nextPageUrl'
+
+export function paginationButtonState(
+  pagination: DataTablePaginationValue,
+  destination: PageDestination,
+  disabled = false,
+) {
+  const href = pagination[destination]
+  return { pagination, href, disabled: disabled || !href }
+}
+
+export const tableElements = {
+  heading: 'th',
+  row: 'tr',
+  cell: 'td',
+  pagination: 'nav',
+  'page-button': 'button',
+} as const
+
+export const tablePrimitive = definePrimitive({
+  name: 'data-table',
+  state: () => ({}),
+  api: () => ({}),
+  slots: (slot) => ({
+    heading: slot({ attrs: () => ({ scope: 'col' }) }),
+    row: slot({}),
+    cell: slot({}),
+    pagination: slot({}),
+    'page-button': slot<{
+      target: string | null
+      unavailable: boolean
+      visit: (url: string) => void
+    }>({
+      // Each mounted button needs its own part so clicks read its own destination.
+      props: { id: 'id', target: 'value', unavailable: 'boolean', visit: 'action' },
+      attrs: (_, { props }) => ({
+        type: 'button',
+        disabled: props.unavailable ? '' : undefined,
+        'aria-disabled': String(props.unavailable),
+        'data-disabled': props.unavailable ? '' : undefined,
+      }),
+      on: {
+        click: (event, { props }) => {
+          if (event.defaultPrevented) return
+          event.preventDefault()
+          if (!props.unavailable && props.target) props.visit(props.target)
+        },
+      },
+    }),
+  }),
+})

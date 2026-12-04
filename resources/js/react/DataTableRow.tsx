@@ -1,5 +1,4 @@
-import { mergeProps } from '@base-ui/react/merge-props'
-import { useRender } from '@base-ui/react/use-render'
+import { parts } from './parts'
 import { useDataTableContext } from './context'
 import type { DataTableRowProps } from './types'
 
@@ -17,17 +16,11 @@ export function DataTableRow<ResourceValue = unknown>({
    */
   const table = useDataTableContext()
 
-  return useRender({
-    defaultTagName: 'tr',
-    render,
-    props: mergeProps<'tr'>(
-      {
-        children:
-          typeof children === 'function'
-            ? children({ row, cells: table.getCells(row.key) })
-            : children,
-      },
-      props,
-    ),
-  })
+  return (
+    <parts.Row {...props} render={render}>
+      {typeof children === 'function'
+        ? children({ row, cells: table.getCells(row.key) })
+        : children}
+    </parts.Row>
+  )
 }

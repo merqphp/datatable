@@ -18,8 +18,8 @@
 <script setup lang="ts">
 import { Primitive, useForwardExpose } from 'reka-ui'
 import { computed } from 'vue'
-import type { DataTablePaginationButtonSlotProps } from '../shared'
-import { useDataTableContext } from './context'
+import type { DataTablePaginationButtonSlotProps } from '../../shared'
+import { useDataTableContext } from '../context'
 import type { DataTablePaginationButtonProps } from './types'
 
 defineOptions({ inheritAttrs: false })

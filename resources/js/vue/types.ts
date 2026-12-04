@@ -1,5 +1,4 @@
-import type { PrimitiveProps } from 'reka-ui'
-import type { Component } from 'vue'
+import type { Component, FunctionalComponent, HTMLAttributes } from 'vue'
 import type {
   DataTableCellValue,
   DataTableColumnValue,
@@ -52,12 +51,12 @@ export interface DataTableRootProps<ResourceValue = unknown> {
 /**
  * Rendering options for the pagination container.
  */
-export interface DataTablePaginationProps extends PrimitiveProps {}
+export type DataTablePaginationProps = HTMLAttributes
 
 /**
  * Rendering options for a pagination button.
  */
-export interface DataTablePaginationButtonProps extends PrimitiveProps {
+export interface DataTablePaginationButtonProps {
   /**
    * Disable navigation even when a destination is available.
    */
@@ -67,7 +66,7 @@ export interface DataTablePaginationButtonProps extends PrimitiveProps {
 /**
  * Column represented by a heading.
  */
-export interface DataTableHeadingProps extends PrimitiveProps {
+export interface DataTableHeadingProps {
   /**
    * Column definition used to render the heading.
    */
@@ -77,7 +76,7 @@ export interface DataTableHeadingProps extends PrimitiveProps {
 /**
  * Row represented by a table row element.
  */
-export interface DataTableRowProps<ResourceValue = unknown> extends PrimitiveProps {
+export interface DataTableRowProps<ResourceValue = unknown> {
   /**
    * Row and its optional resource received from the backend.
    */
@@ -87,9 +86,16 @@ export interface DataTableRowProps<ResourceValue = unknown> extends PrimitivePro
 /**
  * Cell represented by a table cell element.
  */
-export interface DataTableCellProps extends PrimitiveProps {
+export interface DataTableCellProps {
   /**
    * Cell value received from the backend.
    */
   cell: DataTableCellValue
+}
+
+/** Scope of the UI SDK slot that renders a custom table element. */
+export interface DataTableRenderScope {
+  props: Record<string, unknown>
+  state: {}
+  children: FunctionalComponent
 }

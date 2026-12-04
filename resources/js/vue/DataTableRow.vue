@@ -1,35 +1,23 @@
 <template>
-  <Primitive :ref="forwardRef" :as="as" :as-child="asChild">
-    <slot :row="row" :cells="cells" />
-  </Primitive>
+  <RenderRow />
 </template>
 
 <script setup lang="ts" generic="ResourceValue = unknown">
-import { Primitive, useForwardExpose } from 'reka-ui'
-import { computed } from 'vue'
+import { usePart } from '@ui-sdk/vue/primitive'
+import type { VNode } from 'vue'
+import { tableElements, tablePrimitive } from '../shared/primitive'
 import { useDataTableContext } from './context'
-import type { DataTableRowProps, DataTableRowSlotProps } from './types'
+import type { DataTableRenderScope, DataTableRowProps, DataTableRowSlotProps } from './types'
 
-const props = withDefaults(defineProps<DataTableRowProps<ResourceValue>>(), {
-  as: 'tr',
-})
-
-defineSlots<{
-  default: (props: DataTableRowSlotProps<ResourceValue>) => unknown
+defineOptions({ inheritAttrs: false })
+const props = defineProps<DataTableRowProps<ResourceValue>>()
+const slots = defineSlots<{
+  default?: (content: DataTableRowSlotProps<ResourceValue>) => VNode[]
+  render?: (scope: DataTableRenderScope) => VNode[]
 }>()
-
-/**
- * Forward the rendered element through the component ref.
- */
-const { forwardRef } = useForwardExpose()
-
-/**
- * Operations provided by the enclosing table root.
- */
 const table = useDataTableContext()
-
-/**
- * Cells resolved from the current row and table definition.
- */
-const cells = computed(() => table.getCells(props.row.key))
+const RenderRow = usePart(tablePrimitive, 'row', undefined, undefined, {
+  tag: tableElements.row,
+  children: () => slots.default?.({ row: props.row, cells: table.getCells(props.row.key) }),
+})
 </script>

@@ -1,6 +1,7 @@
 import { tableFeatures, useTable } from '@tanstack/react-table'
 import { useMemo } from 'react'
 import type { DataTableCellValue, DataTableRowValue } from '../shared'
+import { parts } from './parts'
 import { DataTableContext } from './context'
 import { useFilter } from './useFilter'
 import type { DataTableRootProps } from './types'
@@ -90,7 +91,9 @@ export function DataTableRoot<ResourceValue = unknown>({
             .map((cell) => cell.getValue<DataTableCellValue>()),
       }}
     >
-      {typeof children === 'function' ? children({ columns, rows }) : children}
+      <parts.Root>
+        {typeof children === 'function' ? children({ columns, rows }) : children}
+      </parts.Root>
     </DataTableContext>
   )
 }
