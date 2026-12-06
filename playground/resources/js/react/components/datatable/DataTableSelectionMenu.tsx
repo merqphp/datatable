@@ -9,25 +9,18 @@ import {
 
 export default function DataTableSelectionMenu() {
   const selection = useDataTableSelection()
-  const state = selection.allSelected
-    ? 'All selected'
-    : selection.hasSelection
-      ? 'Partially selected'
-      : 'None selected'
-
   return (
     <Popover presentation="popover">
       <PopoverTrigger
         type="button"
-        aria-label={`Row selection. ${state}`}
+        aria-label={selection.headerCheckbox.label}
+        disabled={selection.headerCheckbox.disabled}
         className="inline-flex min-h-8 items-center gap-1 rounded pr-1 hover:bg-slate-100"
       >
         <span
           aria-hidden="true"
           className="selection-checkbox"
-          data-state={
-            selection.allSelected ? 'checked' : selection.hasSelection ? 'mixed' : 'unchecked'
-          }
+          data-state={selection.headerCheckbox.state}
         />
         <span aria-hidden="true" className="text-xs text-slate-600">
           ▾
@@ -43,7 +36,8 @@ export default function DataTableSelectionMenu() {
         <PopoverTitle className="sr-only">Row selection</PopoverTitle>
         <PopoverClose
           type="button"
-          className="rounded px-3 py-2 text-left hover:bg-slate-100"
+          className="rounded px-3 py-2 text-left hover:bg-slate-100 disabled:opacity-40"
+          disabled={!selection.canSelectAll}
           onClick={selection.selectAll}
         >
           Select all
@@ -51,7 +45,7 @@ export default function DataTableSelectionMenu() {
         <PopoverClose
           type="button"
           className="rounded px-3 py-2 text-left hover:bg-slate-100 disabled:opacity-40"
-          disabled={!selection.availableCount}
+          disabled={!selection.canSelectPage}
           onClick={selection.selectPage}
         >
           Select visible

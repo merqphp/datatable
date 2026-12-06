@@ -232,6 +232,16 @@ class Table implements ProvidesInertiaProperty
     }
 
     /**
+     * Remove the search control and ignore the search parameter on this table instance.
+     */
+    public function withoutSearch(): static
+    {
+        $this->search = null;
+
+        return $this;
+    }
+
+    /**
      * @return array<array-key, Filter|null>
      */
     public function filters(): array

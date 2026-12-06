@@ -88,8 +88,14 @@ interface SelectionTable<Resource> {
   toggleAllPageRowsSelected(): void
 }
 
+const headerLabels = {
+  checked: 'Row selection. All selected',
+  mixed: 'Row selection. Partially selected',
+  unchecked: 'Row selection. None selected',
+} as const
+
 export function rowSelection<Resource>(
-  enabled: boolean,
+  definition: DataTableValue<Resource>,
   value: DataTableSelectionValue,
   table: SelectionTable<Resource>,
   change: (next: DataTableSelectionValue) => void,
@@ -99,16 +105,32 @@ export function rowSelection<Resource>(
     .filter((row) => row.getCanSelect())
     .map((row) => row.original.key)
   const rows = table.getSelectedRowModel().rows.map((row) => row.original)
+  const enabled = !!definition.selectable
+  const canSelectPage = selectableKeys.length > 0
+  const { pagination } = definition
+  const hasOtherPages = Boolean(pagination?.prevPageUrl || pagination?.nextPageUrl)
+  const canSelectAll = enabled && (canSelectPage || hasOtherPages)
+  const allSelected = value.mode === 'all' && value.except.length === 0
+  const hasSelection = value.mode === 'all' || value.keys.length > 0
+  const hasSelectedRows = rows.length > 0 || (hasOtherPages && hasSelection)
+  const state = !hasSelectedRows ? 'unchecked' : allSelected ? 'checked' : 'mixed'
   return {
     enabled,
     value,
     rows,
     resources: rows.flatMap((row) => (row.resource == null ? [] : [row.resource])),
+    canSelectPage,
+    canSelectAll,
+    headerCheckbox: {
+      state,
+      label: headerLabels[state],
+      disabled: !canSelectAll && !hasSelection,
+    },
     availableCount: selectableKeys.length,
     pageSelected: table.getIsAllPageRowsSelected(),
     pagePartiallySelected: table.getIsSomePageRowsSelected(),
-    hasSelection: value.mode === 'all' || value.keys.length > 0,
-    allSelected: value.mode === 'all' && value.except.length === 0,
+    hasSelection,
+    allSelected,
     isSelected: (key) => page.get(key)?.getIsSelected() ?? false,
     canSelect: (key) => page.get(key)?.getCanSelect() ?? false,
     toggle(key) {
@@ -117,10 +139,10 @@ export function rowSelection<Resource>(
     },
     togglePage: () => table.toggleAllPageRowsSelected(),
     selectPage: () => {
-      if (enabled) change({ mode: 'explicit', keys: selectableKeys, scope: value.scope })
+      if (canSelectPage) change({ mode: 'explicit', keys: selectableKeys, scope: value.scope })
     },
     selectAll: () => {
-      if (enabled) change({ mode: 'all', except: [], scope: value.scope })
+      if (canSelectAll) change({ mode: 'all', except: [], scope: value.scope })
     },
     clear: () => change(emptySelection(value.scope)),
   }
@@ -133,9 +155,9 @@ export function selectionCheckbox(
 ) {
   if (key === undefined && scope === 'all') {
     return {
-      checked: selection.allSelected,
-      disabled: !selection.enabled,
-      indeterminate: !selection.allSelected && selection.hasSelection,
+      checked: selection.headerCheckbox.state === 'checked',
+      disabled: !selection.canSelectAll,
+      indeterminate: selection.headerCheckbox.state === 'mixed',
       label: 'Select all matching records',
       toggle: selection.allSelected ? selection.clear : selection.selectAll,
     }
@@ -143,7 +165,7 @@ export function selectionCheckbox(
   const page = key === undefined
   return {
     checked: page ? selection.pageSelected : selection.isSelected(key),
-    disabled: page ? selection.availableCount === 0 : !selection.canSelect(key),
+    disabled: page ? !selection.canSelectPage : !selection.canSelect(key),
     indeterminate: page && !selection.pageSelected && selection.pagePartiallySelected,
     label: page ? 'Select all rows on this page' : `Select row ${key}`,
     toggle: () => (page ? selection.togglePage() : selection.toggle(key)),

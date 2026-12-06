@@ -62,9 +62,7 @@ const table = useTable<typeof features, DataTableRowValue<ResourceValue>>({
   getRowId: (row) => String(row.key),
 })
 
-const selection = computed(() =>
-  rowSelection(!!props.table.selectable, active.value, table, change),
-)
+const selection = computed(() => rowSelection(props.table, active.value, table, change))
 
 const definitions = computed(
   () => new Map(props.table.columns.map((column) => [column.id, column])),

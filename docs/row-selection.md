@@ -23,6 +23,8 @@ Open the checkbox in the header and choose a selection:
 - **Select visible** replaces the selection with the eligible rows on the current page. After **Select all**, choosing **Select visible** keeps those rows checked and clears the selection on other pages.
 - **Clear selection** clears the selection across all pages.
 
+Bind the menu trigger to `selection.headerCheckbox.label` and `selection.headerCheckbox.disabled`. Its `state` is `checked`, `mixed` or `unchecked`. Use `canSelectPage` for **Select visible**, `canSelectAll` for **Select all**, and `hasSelection` to show **Clear selection**. If the current page has no eligible rows, **Select all** remains available when there are other pages. An empty result offers no rows to select.
+
 ::: code-group
 
 <<< ../playground/resources/js/react/components/datatable/DataTableSelectionMenu.tsx [React]

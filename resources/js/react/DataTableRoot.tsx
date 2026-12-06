@@ -62,7 +62,7 @@ export function DataTableRoot<ResourceValue = unknown>({
     getRowId: (row) => String(row.key),
   })
 
-  const selection = rowSelection(!!value.selectable, active, table, change)
+  const selection = rowSelection(value, active, table, change)
 
   const definitions = useMemo(
     () => new Map(value.columns.map((column) => [column.id, column])),

@@ -42,6 +42,13 @@ export interface DataTableSelection<ResourceValue = unknown> {
   value: DataTableSelectionValue
   rows: readonly DataTableRowValue<ResourceValue>[]
   resources: readonly NonNullable<ResourceValue>[]
+  headerCheckbox: {
+    state: 'checked' | 'mixed' | 'unchecked'
+    label: string
+    disabled: boolean
+  }
+  canSelectPage: boolean
+  canSelectAll: boolean
   availableCount: number
   pageSelected: boolean
   pagePartiallySelected: boolean

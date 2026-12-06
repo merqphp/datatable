@@ -69,6 +69,27 @@ it('accepts table-defined filters and custom constraints while preserving source
         ->and($table->getResult(Request::create('/'))->items)->toHaveCount(3);
 });
 
+it('disables configured search independently of the remaining filters', function () {
+    $table = Table::make([
+        1 => ['name' => 'Ada', 'team' => 'A'],
+        2 => ['name' => 'Ben', 'team' => 'A'],
+        3 => ['name' => 'Cy', 'team' => 'B'],
+    ])->searchable(['name'])->withQueryPrefix('staff_')
+        ->filter(Select::make('Team', 'team')->options(['A' => 'A', 'B' => 'B']));
+    $request = Request::create('/?staff_search=Ada&staff_team=A');
+    $render = fn () => $table->toInertiaProperty(new PropertyContext('staff', [], $request));
+
+    expect(array_column($render()['rows'], 'key'))->toBe([1]);
+
+    $table->withoutSearch();
+    $view = $render();
+    expect($view)->not->toHaveKey('search')
+        ->and(array_column($view['rows'], 'key'))->toBe([1, 2]);
+
+    $table->searchable(['name']);
+    expect(array_column($render()['rows'], 'key'))->toBe([1]);
+});
+
 it('resolves lazy select choices once per visible request for validation and rendering', function () {
     $calls = 0;
     $key = 'first';

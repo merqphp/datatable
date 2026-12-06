@@ -2,15 +2,14 @@
   <PopoverRoot>
     <PopoverTrigger
       type="button"
-      :aria-label="`Row selection. ${state}`"
+      :aria-label="selection.headerCheckbox.label"
+      :disabled="selection.headerCheckbox.disabled"
       class="inline-flex min-h-8 items-center gap-1 rounded pr-1 hover:bg-slate-100"
     >
       <span
         aria-hidden="true"
         class="selection-checkbox"
-        :data-state="
-          selection.allSelected ? 'checked' : selection.hasSelection ? 'mixed' : 'unchecked'
-        "
+        :data-state="selection.headerCheckbox.state"
       />
       <span aria-hidden="true" class="text-xs text-slate-600">▾</span>
     </PopoverTrigger>
@@ -24,7 +23,8 @@
       >
         <PopoverClose
           type="button"
-          class="rounded px-3 py-2 text-left hover:bg-slate-100"
+          class="rounded px-3 py-2 text-left hover:bg-slate-100 disabled:opacity-40"
+          :disabled="!selection.canSelectAll"
           @click="selection.selectAll()"
         >
           Select all
@@ -32,7 +32,7 @@
         <PopoverClose
           type="button"
           class="rounded px-3 py-2 text-left hover:bg-slate-100 disabled:opacity-40"
-          :disabled="!selection.availableCount"
+          :disabled="!selection.canSelectPage"
           @click="selection.selectPage()"
         >
           Select visible
@@ -51,16 +51,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
 import { useDataTableSelection } from '@merq/datatable/vue/reka'
 import { PopoverRoot, PopoverTrigger, PopoverContent, PopoverClose, PopoverPortal } from 'reka-ui'
 
 const selection = useDataTableSelection()
-const state = computed(() =>
-  selection.value.allSelected
-    ? 'All selected'
-    : selection.value.hasSelection
-      ? 'Partially selected'
-      : 'None selected',
-)
 </script>

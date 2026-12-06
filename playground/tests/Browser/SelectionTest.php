@@ -104,3 +104,33 @@ it('seeds uncontrolled selection once and respects eligibility, paging and scope
         ->fill('input[type="search"]', 'Cy')->assertSee('Cy')->assertNotChecked($box(3))
         ->assertNoJavaScriptErrors();
 })->with('frontends');
+
+it('allows selecting other pages when the visible rows are ineligible and disables selection for empty results', function (string $frontend, string $pagination) {
+    $trigger = 'thead button[aria-label^="Row selection."]';
+    $state = $trigger.' .selection-checkbox';
+    $selectAll = '[role="dialog"] button:text-is("Select all")';
+    $selectVisible = '[role="dialog"] button:text-is("Select visible")';
+
+    $page = visit("/{$frontend}/users/eloquent?limit=2&pagination={$pagination}")
+        ->assertDisabled($trigger)
+        ->assertAttribute($state, 'data-state', 'unchecked');
+
+    User::factory()->create(['name' => 'Ben', 'active' => false]);
+    User::factory()->create(['name' => 'Cy', 'active' => false]);
+    $ada = User::factory()->create(['name' => 'Ada', 'active' => true]);
+
+    $page->click('Reload users')
+        ->assertPresent('td:text-is("Ben")')
+        ->click($trigger)
+        ->assertDisabled($selectVisible)
+        ->assertEnabled($selectAll)
+        ->click($selectAll)
+        ->assertAttribute($state, 'data-state', 'checked')
+        ->click('Next')
+        ->assertChecked('input[aria-label="Select row '.$ada->id.'"]')
+        ->fill('input[type="search"]', 'No matching user')
+        ->assertSee('No matching records.')
+        ->assertDisabled($trigger)
+        ->assertAttribute($state, 'data-state', 'unchecked')
+        ->assertNoJavaScriptErrors();
+})->with('frontends')->with(['page', 'cursor']);

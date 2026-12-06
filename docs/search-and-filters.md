@@ -22,6 +22,8 @@ $table = Table::make(Order::query())
 
 Search matches text anywhere in any of the listed attributes. Selecting **Open** and **Paid** includes orders with either status. Each additional filter narrows the results further. Omit `multiple()` for a single choice. On a reusable table class, return the same definitions from `filters(): array`.
 
+Call `withoutSearch()` on a configured table to remove its search input and ignore the search term in the URL. Its other filters remain active.
+
 Use `name('…')` to choose a filter’s URL parameter or `withQueryPrefix('orders_')` to keep two tables on the same page independent. For a domain-specific condition, pass `using()` a callback that takes the source and selected value and returns the constrained source.
 
 ### Load select options when needed
