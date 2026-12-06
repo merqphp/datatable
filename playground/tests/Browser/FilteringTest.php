@@ -162,7 +162,7 @@ it('changes numeric and calendar comparisons and restores them from history', fu
         ->assertCount('tbody > tr', 1)
         ->assertSee('Member 5')
         ->select($comparison, 'lt')
-        ->assertSee('No users found.')
+        ->assertSee('No matching records.')
         ->keys($comparison, 'Escape')
         ->assertSee('Before 2026-03-02');
 

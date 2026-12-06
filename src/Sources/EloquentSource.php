@@ -4,17 +4,23 @@ namespace Merq\DataTable\Sources;
 
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
+use Merq\DataTable\Contracts\ChecksExistence;
 use Merq\DataTable\Contracts\Filterable;
 use Merq\DataTable\Contracts\Paginatable;
 use Merq\DataTable\Contracts\Sortable;
 use Merq\DataTable\Pagination;
 use Merq\DataTable\SourceResult;
 
-class EloquentSource implements Filterable, Paginatable, Sortable
+class EloquentSource implements Filterable, Paginatable, Sortable, ChecksExistence
 {
     public function __construct(
         protected Builder $builder,
     ) {}
+
+    public function hasRows(): bool
+    {
+        return (clone $this->builder)->exists();
+    }
 
     public function filtered(Closure $constraint): static
     {

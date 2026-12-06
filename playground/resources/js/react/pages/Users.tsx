@@ -32,8 +32,6 @@ export default function Users({ users }: { users: DataTableValue<User> }) {
       </div>
 
       <DataTable table={users} reloadOnly={['users']} aria-label="Users" />
-
-      {users.rows.length === 0 && <p className="text-sm text-gray-500">No users found.</p>}
     </main>
   )
 }

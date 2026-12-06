@@ -1,5 +1,5 @@
 <template>
-  <UsersLayout variant="Reka UI" :empty="users.rows.length === 0">
+  <UsersLayout variant="Reka UI">
     <DataTable :table="users" :reload-only="['users']" aria-label="Users" />
   </UsersLayout>
 </template>

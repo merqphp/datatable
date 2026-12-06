@@ -1,6 +1,6 @@
 <template>
   <Primitive
-    v-if="controls.selection.applied"
+    v-if="button.applied"
     :ref="forwardRef"
     type="button"
     v-bind="$attrs"
@@ -13,15 +13,19 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import { Primitive, useForwardExpose, type PrimitiveProps } from 'reka-ui'
 import { useDataTableContext } from '../context'
 
 defineOptions({ inheritAttrs: false })
-withDefaults(defineProps<PrimitiveProps>(), { as: 'button' })
+const props = withDefaults(defineProps<PrimitiveProps & { includeSearch?: boolean }>(), {
+  as: 'button',
+})
 const { controls } = useDataTableContext()
+const button = computed(() => controls.value.clearFilterButton(props.includeSearch))
 const { forwardRef } = useForwardExpose()
 
 function clear(event: MouseEvent) {
-  if (!event.defaultPrevented) controls.value.selection.reset()
+  if (!event.defaultPrevented) button.value.reset()
 }
 </script>

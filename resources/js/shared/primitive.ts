@@ -45,7 +45,7 @@ export const tablePrimitive = definePrimitive({
         input: (event, { props }) => updateSearchFromInput(event, props.search),
       },
     }),
-    'clear-filter-button': slot<{ selection: DataTableFiltersControl }>({
+    'clear-filter-button': slot<{ selection: Pick<DataTableFiltersControl, 'applied' | 'reset'> }>({
       props: { id: 'id', selection: 'value' },
       present: (_, { props }) => props.selection.applied,
       attrs: () => ({ type: 'button' }),

@@ -3,6 +3,7 @@ import type { ComponentProps } from 'react'
 import DataTableToolbar from './DataTableToolbar'
 import DataTableHeader from './DataTableHeader'
 import DataTableRow from './DataTableRow'
+import DataTableEmptyState from './DataTableEmptyState'
 import DataTablePagination from './DataTablePagination'
 
 interface DataTableProps<ResourceValue> extends Omit<ComponentProps<'table'>, 'children'> {
@@ -35,6 +36,7 @@ export default function DataTable<ResourceValue = unknown>({
               </tbody>
             </table>
           </div>
+          <DataTableEmptyState />
           <DataTablePagination />
         </>
       )}

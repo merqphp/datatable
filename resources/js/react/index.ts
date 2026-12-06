@@ -32,3 +32,5 @@ export {
   DataTableFilter,
   DataTableFilters,
 } from './filters'
+
+export { DataTableEmptyTable, DataTableEmptyResults } from './empty'

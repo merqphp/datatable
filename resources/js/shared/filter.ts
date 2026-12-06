@@ -278,6 +278,18 @@ export function tableControls(
       clear: () => update({ [field.field]: field.multiple ? [] : null }),
     }
   })
+  function resetFilters(includeSearch = false) {
+    navigation.forgetOperators()
+    const fields: Draft = Object.fromEntries(
+      definitions.map((filter) => [
+        filter.field,
+        'multiple' in filter && filter.multiple ? [] : null,
+      ]),
+    )
+    if (includeSearch && definition) fields[definition.field] = ''
+    update(fields)
+  }
+
   const selection: DataTableFiltersControl = {
     filters,
     applied: filters.some(({ modelValue }) =>
@@ -285,23 +297,21 @@ export function tableControls(
         ? Object.values(modelValue).some(Boolean)
         : modelValue !== null,
     ),
-    reset: () => {
-      navigation.forgetOperators()
-      update(
-        Object.fromEntries(
-          definitions.map((filter) => [
-            filter.field,
-            'multiple' in filter && filter.multiple ? [] : null,
-          ]),
-        ),
-      )
-    },
+    reset: () => resetFilters(),
   }
+
+  function clearFilterButton(includeSearch = false) {
+    return {
+      applied: selection.applied || (includeSearch && Boolean(search?.modelValue)),
+      reset: () => resetFilters(includeSearch),
+    }
+  }
+
   function toggleSort({ id, sorting }: DataTableColumnValue) {
     if (sorting) update((current) => nextSort(id, sorting, current), 0)
   }
 
-  return { search, selection, toggleSort }
+  return { search, selection, toggleSort, clearFilterButton, emptyState: table.emptyState }
 }
 
 export type TableControls = ReturnType<typeof tableControls>

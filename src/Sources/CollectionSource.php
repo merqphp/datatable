@@ -4,13 +4,14 @@ namespace Merq\DataTable\Sources;
 
 use Closure;
 use Illuminate\Support\Collection;
+use Merq\DataTable\Contracts\ChecksExistence;
 use Merq\DataTable\Contracts\Filterable;
 use Merq\DataTable\Contracts\Paginatable;
 use Merq\DataTable\Contracts\Sortable;
 use Merq\DataTable\Pagination;
 use Merq\DataTable\SourceResult;
 
-class CollectionSource implements Filterable, Paginatable, Sortable
+class CollectionSource implements Filterable, Paginatable, Sortable, ChecksExistence
 {
     /**
      * @var Collection<array-key, mixed>
@@ -23,6 +24,11 @@ class CollectionSource implements Filterable, Paginatable, Sortable
     public function __construct(array|Collection $items)
     {
         $this->items = new Collection($items);
+    }
+
+    public function hasRows(): bool
+    {
+        return $this->items->isNotEmpty();
     }
 
     public function filtered(Closure $constraint): static

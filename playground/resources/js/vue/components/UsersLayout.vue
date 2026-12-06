@@ -25,8 +25,6 @@
     </div>
 
     <slot />
-
-    <p v-if="empty" class="text-sm text-gray-500">No users found.</p>
   </main>
 </template>
 
@@ -36,6 +34,5 @@ const variants = { '/vue/users': 'UI SDK', '/vue-reka/users': 'Reka UI' } as con
 
 defineProps<{
   variant: (typeof variants)[keyof typeof variants]
-  empty: boolean
 }>()
 </script>

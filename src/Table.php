@@ -12,6 +12,7 @@ use Inertia\PropertyContext;
 use Inertia\ProvidesInertiaProperty;
 use InvalidArgumentException;
 use LogicException;
+use Merq\DataTable\Contracts\ChecksExistence;
 use Merq\DataTable\Contracts\Filterable;
 use Merq\DataTable\Contracts\Paginatable;
 use Merq\DataTable\Contracts\Source;
@@ -172,6 +173,11 @@ class Table implements ProvidesInertiaProperty
         }
     }
 
+    protected function filterIsApplied(string|array|null $value): bool
+    {
+        return $value !== null && $value !== [] && $value !== '';
+    }
+
     public static function make(Source|Builder|Collection|array|null $source = null): static
     {
         $table = app(static::class);
@@ -226,7 +232,7 @@ class Table implements ProvidesInertiaProperty
         $source = $this->getSource();
 
         foreach ($this->filterValues($request) as [$filter, , $value]) {
-            if ($value === null || $value === [] || $value === '') {
+            if (! $this->filterIsApplied($value)) {
                 continue;
             }
 
@@ -458,6 +464,17 @@ class Table implements ProvidesInertiaProperty
         ];
     }
 
+    protected function sourceHasRows(): bool
+    {
+        $source = $this->getSource();
+
+        if ($source instanceof ChecksExistence) {
+            return $source->hasRows();
+        }
+
+        return ($source instanceof Paginatable ? $source->paginate(1) : $source->get())->items->isNotEmpty();
+    }
+
     /**
      * Build the table when Inertia resolves the property.
      */
@@ -466,12 +483,18 @@ class Table implements ProvidesInertiaProperty
         $result = $this->getResult($context->request);
         [$sortColumn, $direction] = $this->resolveSort($context->request);
         $controls = [];
+        $hasConstraints = false;
         foreach ($this->filterValues($context->request) as [$filter, $field, $value]) {
+            $hasConstraints = $hasConstraints || $this->filterIsApplied($value);
             if ($filter instanceof Search) {
                 $controls['search'] = ['field' => $field, 'value' => $value];
             } else {
                 $controls['filters'][] = $filter->toView($field, $value);
             }
+        }
+
+        if ($result->items->isEmpty()) {
+            $controls['emptyState'] = $hasConstraints && $this->sourceHasRows() ? 'results' : 'table';
         }
 
         return [

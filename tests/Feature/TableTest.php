@@ -114,6 +114,7 @@ it('keeps the column definitions when the source is empty', function () {
             ],
             'rows' => [],
             'pagination' => null,
+            'emptyState' => 'table',
         ]);
 });
 

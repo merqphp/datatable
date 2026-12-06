@@ -48,7 +48,12 @@ export function DataTableSearchInput(
   return <parts.SearchInput {...props} search={controls.search} />
 }
 
-export function DataTableClearFilterButton(props: PartProps<'button'>) {
+export function DataTableClearFilterButton({
+  includeSearch,
+  ...props
+}: PartProps<'button'> & { includeSearch?: boolean }) {
   const { controls } = useDataTableContext()
-  return <parts.ClearFilterButton {...props} selection={controls.selection} />
+  return (
+    <parts.ClearFilterButton {...props} selection={controls.clearFilterButton(includeSearch)} />
+  )
 }

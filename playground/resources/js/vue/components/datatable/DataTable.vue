@@ -9,6 +9,7 @@
         </tbody>
       </table>
     </div>
+    <DataTableEmptyState />
     <DataTablePagination />
   </DataTableRoot>
 </template>
@@ -18,6 +19,7 @@ import { DataTableRoot, type DataTableValue } from '@merq/datatable/vue'
 import DataTableToolbar from './DataTableToolbar.vue'
 import DataTableHeader from './DataTableHeader.vue'
 import DataTableRow from './DataTableRow.vue'
+import DataTableEmptyState from './DataTableEmptyState.vue'
 import DataTablePagination from './DataTablePagination.vue'
 
 defineProps<{ table: DataTableValue; reloadOnly?: string[] }>()

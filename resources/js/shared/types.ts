@@ -142,6 +142,7 @@ export interface DataTableFiltersControl {
 }
 
 export interface DataTableValue<ResourceValue = unknown> {
+  emptyState?: 'table' | 'results'
   search?: { field: string; value: string }
   filters?: DataTableFilterValue[]
   columns: DataTableColumnValue[]

@@ -164,19 +164,20 @@ export const DataTableSearchInput = defineComponent(
 )
 
 export const DataTableClearFilterButton = defineComponent(
-  () => {
+  (props: { includeSearch?: boolean }) => {
     const { controls } = useDataTableContext()
     const id = useId()
     return usePart(
       tablePrimitive,
       'clear-filter-button',
-      () => ({ id, selection: controls.value.selection }),
+      () => ({ id, selection: controls.value.clearFilterButton(props.includeSearch) }),
       undefined,
       tableElements['clear-filter-button'],
     )
   },
   {
     name: 'DataTableClearFilterButton',
+    props: { includeSearch: Boolean },
     inheritAttrs: false,
     slots: Object as PartSlots<typeof tablePrimitive, 'clear-filter-button'>,
   },

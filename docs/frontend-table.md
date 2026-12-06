@@ -74,7 +74,7 @@ createApp({ render: () => h(App, props) })
 
 ## Table layout
 
-This example uses local components for the toolbar, header, rows and pagination footer so you can see each part on its own. You can also place their contents directly inside `DataTableRoot` or group them differently to fit your application. For the toolbar example, see [Search and filters](./search-and-filters.md#search-and-filter-toolbar).
+This example uses local components for the toolbar, header, rows, empty states and pagination footer so you can see each part on its own. You can also place their contents directly inside `DataTableRoot` or group them differently to fit your application. For the toolbar example, see [Search and filters](./search-and-filters.md#search-and-filter-toolbar).
 
 ::: code-group
 
@@ -84,6 +84,7 @@ import { DataTableRoot, type DataTableValue } from '@merq/datatable/react'
 import DataTableToolbar from './DataTableToolbar'
 import DataTableHeader from './DataTableHeader'
 import DataTableRow from './DataTableRow'
+import DataTableEmptyState from './DataTableEmptyState'
 import DataTablePagination from './DataTablePagination'
 
 export default function DataTable({ table }: { table: DataTableValue }) {
@@ -100,6 +101,7 @@ export default function DataTable({ table }: { table: DataTableValue }) {
               ))}
             </tbody>
           </table>
+          <DataTableEmptyState />
           <DataTablePagination />
         </>
       )}
@@ -118,6 +120,7 @@ export default function DataTable({ table }: { table: DataTableValue }) {
         <DataTableRow v-for="row in rows" :key="row.key" :row="row" />
       </tbody>
     </table>
+    <DataTableEmptyState />
     <DataTablePagination />
   </DataTableRoot>
 </template>
@@ -128,6 +131,7 @@ import { DataTableRoot, type DataTableValue } from '@merq/datatable/vue'
 import DataTableToolbar from './DataTableToolbar.vue'
 import DataTableHeader from './DataTableHeader.vue'
 import DataTableRow from './DataTableRow.vue'
+import DataTableEmptyState from './DataTableEmptyState.vue'
 import DataTablePagination from './DataTablePagination.vue'
 
 defineProps<{ table: DataTableValue }>()
@@ -144,6 +148,7 @@ defineProps<{ table: DataTableValue }>()
         <DataTableRow v-for="row in rows" :key="row.key" :row="row" />
       </tbody>
     </table>
+    <DataTableEmptyState />
     <DataTablePagination />
   </DataTableRoot>
 </template>
@@ -154,6 +159,7 @@ import { DataTableRoot, type DataTableValue } from '@merq/datatable/vue/reka'
 import DataTableToolbar from './DataTableToolbar.vue'
 import DataTableHeader from './DataTableHeader.vue'
 import DataTableRow from './DataTableRow.vue'
+import DataTableEmptyState from './DataTableEmptyState.vue'
 import DataTablePagination from './DataTablePagination.vue'
 
 defineProps<{ table: DataTableValue }>()
@@ -368,6 +374,22 @@ import DataTableCell from './DataTableCell.vue'
 defineProps<{ row: DataTableRowValue }>()
 </script>
 ```
+
+:::
+
+## Empty states
+
+Place `DataTableEmptyTable` where you want to tell the reader that the table has no records yet. Place `DataTableEmptyResults` where you want to offer a way back when records exist but none match the current search or filters. Both primitives render only their children, so you choose the message, markup and placement.
+
+The example keeps the column headings visible. Its `DataTableClearFilterButton` includes the search term in the reset and returns to the first page with the current sorting and page size.
+
+::: code-group
+
+<<< ../playground/resources/js/react/components/datatable/DataTableEmptyState.tsx [React]
+
+<<< ../playground/resources/js/vue/components/datatable/DataTableEmptyState.vue [Vue]
+
+<<< ../playground/resources/js/vue/components/reka/DataTableEmptyState.vue [Vue + Reka UI]
 
 :::
 

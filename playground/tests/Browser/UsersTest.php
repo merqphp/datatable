@@ -36,7 +36,7 @@ it('keeps column headings when rows are added and removed', function (string $fr
     $page = visit("/{$frontend}/users")
         ->assertSee('Name')
         ->assertSee('Email')
-        ->assertSee('No users found.')
+        ->assertSee('No records yet.')
         ->assertMissing('tbody tr');
 
     $user = User::factory()->create([
@@ -47,15 +47,51 @@ it('keeps column headings when rows are added and removed', function (string $fr
     $page->click('Reload users')
         ->assertSee('Ada Lovelace')
         ->assertSee('ada@example.com')
-        ->assertDontSee('No users found.');
+        ->assertDontSee('No records yet.');
 
     $user->delete();
 
     $page->click('Reload users')
         ->assertSee('Name')
         ->assertSee('Email')
-        ->assertSee('No users found.')
+        ->assertSee('No records yet.')
         ->assertDontSee('Ada Lovelace')
         ->assertMissing('tbody tr')
+        ->assertNoJavaScriptErrors();
+})->with('frontends');
+
+it('recovers from empty results and restores the scoped empty state from history', function (string $frontend) {
+    $url = "/{$frontend}/users?prefixed=1&users_search=missing&users_active=0&users_sort_by=name&users_sort_direction=desc&users_limit=2&users_page=9&search=other";
+    $page = visit($url)
+        ->assertSee('No records yet.')
+        ->assertDontSee('No matching records.')
+        ->assertDontSee('Clear search and filters');
+
+    User::factory()->create(['name' => 'Ada', 'active' => true]);
+    $page->click('Reload users')
+        ->assertSee('No matching records.')
+        ->assertDontSee('No records yet.')
+        ->click('Clear search and filters')
+        ->assertSee('Ada')
+        ->assertDontSee('No matching records.')
+        ->assertValue('input[type="search"]', '')
+        ->assertQueryStringMissing('users_search')
+        ->assertQueryStringMissing('users_active')
+        ->assertQueryStringMissing('users_page')
+        ->assertQueryStringHas('users_sort_by', 'name')
+        ->assertQueryStringHas('users_sort_direction', 'desc')
+        ->assertQueryStringHas('users_limit', '2')
+        ->assertQueryStringHas('search', 'other');
+
+    $page->back()
+        ->assertSee('No matching records.')
+        ->assertValue('input[type="search"]', 'missing')
+        ->click('Clear filters')
+        ->assertQueryStringMissing('users_active')
+        ->assertQueryStringHas('users_search', 'missing')
+        ->assertSee('No matching records.')
+        ->click('Clear search and filters')
+        ->assertSee('Ada')
+        ->assertQueryStringMissing('users_search')
         ->assertNoJavaScriptErrors();
 })->with('frontends');
