@@ -6,14 +6,8 @@ use InvalidArgumentException;
 
 class Pagination
 {
-    /**
-     * Current page within the available range.
-     */
     public readonly int $currentPage;
 
-    /**
-     * Last available page, including an empty first page.
-     */
     public readonly int $lastPage;
 
     /**
@@ -21,13 +15,7 @@ class Pagination
      */
     public function __construct(
         int $currentPage,
-        /**
-         * Number of items on each page.
-         */
         public readonly int $perPage,
-        /**
-         * Total number of items in the source.
-         */
         public readonly int $total,
     ) {
         if ($perPage < 1 || $total < 0) {

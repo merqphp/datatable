@@ -20,23 +20,11 @@ import { useDataTableContext } from '../context'
 import type { DataTableHeadingProps } from './types'
 
 defineOptions({ inheritAttrs: false })
-/**
- * Column and element used for the sort control.
- */
 const props = withDefaults(defineProps<DataTableHeadingProps>(), { as: 'button' })
 defineSlots<{ default?: (props: DataTableSortingSlotProps) => unknown }>()
-/**
- * Ref forwarded to the rendered button.
- */
 const { forwardRef } = useForwardExpose()
-/**
- * Sort navigation for the nearest table.
- */
 const { controls } = useDataTableContext()
 
-/**
- * Change the column order unless the consumer cancels the click.
- */
 function toggle(event: MouseEvent) {
   if (!event.defaultPrevented) controls.value.toggleSort(props.column)
 }

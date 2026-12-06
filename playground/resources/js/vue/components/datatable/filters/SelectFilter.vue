@@ -31,26 +31,11 @@ import type { DataTableSelectFilterControl } from '@merq/datatable/vue'
 import { computed, ref, useId } from 'vue'
 import { chooseOption, selectedValues } from '../../../../filterPresentation'
 
-/**
- * Selection control supplied by the table.
- */
 const props = defineProps<DataTableSelectFilterControl>()
 defineOptions({ inheritAttrs: false })
-/**
- * Name shared by this filter’s option inputs.
- */
 const group = useId()
-/**
- * Search text used to narrow the visible options.
- */
 const query = ref('')
-/**
- * Option keys selected in this filter.
- */
 const selected = computed(() => selectedValues(props))
-/**
- * Options matching the local search text.
- */
 const visibleOptions = computed(() =>
   props.options.filter((option) =>
     option.label.toLowerCase().includes(query.value.trim().toLowerCase()),

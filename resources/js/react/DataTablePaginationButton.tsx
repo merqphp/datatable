@@ -3,9 +3,6 @@ import { parts } from './parts'
 import { useDataTableContext } from './context'
 import type { DataTablePaginationButtonProps } from './types'
 
-/**
- * Follow a server pagination URL through the table's Inertia navigation.
- */
 function DataTablePaginationButton({
   destination,
   children,
@@ -30,16 +27,10 @@ function DataTablePaginationButton({
   )
 }
 
-/**
- * Render a control for the preceding page.
- */
 export function DataTablePaginationPrevious(props: DataTablePaginationButtonProps) {
   return <DataTablePaginationButton {...props} destination="prevPageUrl" />
 }
 
-/**
- * Render a control for the following page.
- */
 export function DataTablePaginationNext(props: DataTablePaginationButtonProps) {
   return <DataTablePaginationButton {...props} destination="nextPageUrl" />
 }

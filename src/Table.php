@@ -25,65 +25,35 @@ class Table implements ProvidesInertiaProperty
 {
     use Conditionable;
 
-    /**
-     * Resolved source of table data.
-     */
     protected ?Source $source = null;
 
-    /**
-     * Resolved collection of table columns.
-     */
     protected ?ColumnCollection $columns = null;
 
-    /**
-     * Pagination preference, with null selecting the source capability.
-     */
     protected ?bool $paginate = null;
 
     /**
-     * Available numbers of rows per page.
-     *
      * @var list<int>
      */
     protected array $perPageOptions = [25, 50, 100];
 
-    /**
-     * Default page size, falling back to the first available option.
-     */
     protected ?int $defaultPerPage = null;
 
-    /**
-     * Prefix separating this table's query parameters from other tables.
-     */
     protected ?string $queryPrefix = null;
 
-    /**
-     * Search definition for this table.
-     */
     protected ?Search $search = null;
 
     /**
-     * Filters indexed by name after the table definition is resolved.
-     *
      * @var array<string, Filter>|null
      */
     protected ?array $filterDefinitions = null;
 
     /**
-     * Filters registered in addition to the table definition.
-     *
      * @var list<Filter>
      */
     protected array $additionalFilters = [];
 
-    /**
-     * Name of the column used when no valid sort is requested.
-     */
     protected ?string $defaultSortColumn = null;
 
-    /**
-     * Direction used for the default sort column.
-     */
     protected string $defaultSortDirection = 'asc';
 
     /**
@@ -108,9 +78,6 @@ class Table implements ProvidesInertiaProperty
      */
     protected function resolveSort(Request $request): array
     {
-        /**
-         * Column definitions used to validate the requested order.
-         */
         $columns = $this->getColumns()->all();
         if ($this->defaultSortColumn !== null && $columns->get($this->defaultSortColumn)?->getSortUsing() === null) {
             throw new LogicException('The default sort column must exist and be sortable.');
@@ -118,14 +85,8 @@ class Table implements ProvidesInertiaProperty
 
         $query = $request->query();
 
-        /**
-         * Requested column identifier before validation.
-         */
         $id = $query[$this->qualifyQueryField('sort_by')] ?? null;
 
-        /**
-         * Requested direction before validation.
-         */
         $direction = $query[$this->qualifyQueryField('sort_direction')] ?? null;
         if (is_string($id) && $columns->get($id)?->getSortUsing() !== null && in_array($direction, ['asc', 'desc'], true)) {
             return [$id, $direction];
@@ -147,8 +108,6 @@ class Table implements ProvidesInertiaProperty
     }
 
     /**
-     * Define the filters available on this table.
-     *
      * @return array<array-key, Filter|null>
      */
     public function filters(): array
@@ -156,9 +115,6 @@ class Table implements ProvidesInertiaProperty
         return [];
     }
 
-    /**
-     * Register a filter for this table instance.
-     */
     public function filter(Filter $filter): static
     {
         $this->additionalFilters[] = $filter;
@@ -167,9 +123,6 @@ class Table implements ProvidesInertiaProperty
         return $this;
     }
 
-    /**
-     * Register the supplied filters in order.
-     */
     public function withFilters(iterable $filters): static
     {
         foreach ($filters as $filter) {
@@ -182,8 +135,6 @@ class Table implements ProvidesInertiaProperty
     }
 
     /**
-     * Retrieve the configured filters by name.
-     *
      * @return array<string, Filter>
      */
     protected function getFilters(): array
@@ -200,9 +151,6 @@ class Table implements ProvidesInertiaProperty
         return $this->filterDefinitions;
     }
 
-    /**
-     * Resolve the configured controls against this request's query.
-     */
     protected function filterValues(Request $request): iterable
     {
         $query = $request->query();
@@ -224,9 +172,6 @@ class Table implements ProvidesInertiaProperty
         }
     }
 
-    /**
-     * Create a table instance with an optional data source.
-     */
     public static function make(Source|Builder|Collection|array|null $source = null): static
     {
         $table = app(static::class);
@@ -260,9 +205,6 @@ class Table implements ProvidesInertiaProperty
         return $this;
     }
 
-    /**
-     * Retrieve the data source, resolving the defined source when needed.
-     */
     public function getSource(): Source
     {
         if ($this->source === null) {
@@ -278,9 +220,6 @@ class Table implements ProvidesInertiaProperty
         return $this->source;
     }
 
-    /**
-     * Retrieve the source result using the current pagination request.
-     */
     public function getResult(?Request $request = null): SourceResult
     {
         $request ??= request();
@@ -334,7 +273,7 @@ class Table implements ProvidesInertiaProperty
     }
 
     /**
-     * Enable, disable or automatically select source pagination.
+     * Pass null to paginate only when the source implements Paginatable.
      */
     public function paginate(?bool $paginate = true): static
     {
@@ -343,9 +282,6 @@ class Table implements ProvidesInertiaProperty
         return $this;
     }
 
-    /**
-     * Set the default number of rows per page.
-     */
     public function defaultPerPage(?int $perPage = null): static
     {
         if ($perPage !== null && $perPage < 1) {
@@ -358,7 +294,7 @@ class Table implements ProvidesInertiaProperty
     }
 
     /**
-     * Set allowed page sizes, or an empty list for a fixed page size.
+     * An empty list fixes the page size and hides the page-size selector.
      *
      * @param  list<int>  $options
      */
@@ -375,9 +311,6 @@ class Table implements ProvidesInertiaProperty
         return $this;
     }
 
-    /**
-     * Retrieve the default page size.
-     */
     public function getDefaultPerPage(): int
     {
         $perPage = $this->defaultPerPage ?? ($this->perPageOptions[0] ?? 25);
@@ -390,8 +323,6 @@ class Table implements ProvidesInertiaProperty
     }
 
     /**
-     * Retrieve allowed page sizes, including a custom default when selectable.
-     *
      * @return list<int>
      */
     public function getPerPageOptions(): array
@@ -417,17 +348,11 @@ class Table implements ProvidesInertiaProperty
         return $this;
     }
 
-    /**
-     * Qualify a query parameter used by this table.
-     */
     protected function qualifyQueryField(string $field): string
     {
         return ($this->queryPrefix ?? '').$field;
     }
 
-    /**
-     * Resolve a positive integer without coercing malformed request values.
-     */
     protected function resolvePositiveInteger(mixed $value): ?int
     {
         if (! is_int($value) && ! is_string($value)) {
@@ -440,8 +365,6 @@ class Table implements ProvidesInertiaProperty
     }
 
     /**
-     * Define the table columns.
-     *
      * @return array<array-key, Column|null>|Collection<array-key, Column|null>|ColumnCollection
      */
     public function columns(): array|Collection|ColumnCollection
@@ -449,9 +372,6 @@ class Table implements ProvidesInertiaProperty
         return [];
     }
 
-    /**
-     * Retrieve the columns, resolving the definition when needed.
-     */
     public function getColumns(): ColumnCollection
     {
         if ($this->columns === null) {
@@ -463,9 +383,6 @@ class Table implements ProvidesInertiaProperty
         return $this->columns;
     }
 
-    /**
-     * Add a column to the table.
-     */
     public function column(Column $column): static
     {
         $this->getColumns()->add($column);
@@ -500,9 +417,6 @@ class Table implements ProvidesInertiaProperty
         return $this;
     }
 
-    /**
-     * Build a row from its resource and source key.
-     */
     protected function renderRow(mixed $resource, int|string $key): array
     {
         return [
@@ -514,9 +428,6 @@ class Table implements ProvidesInertiaProperty
         ];
     }
 
-    /**
-     * Build pagination state and navigation URLs for the frontend.
-     */
     protected function renderPagination(?Pagination $pagination, Request $request): ?array
     {
         if ($pagination === null) {

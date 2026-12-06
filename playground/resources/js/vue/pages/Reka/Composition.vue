@@ -72,28 +72,16 @@ import {
 import { h, ref, useTemplateRef, type FunctionalComponent, type HTMLAttributes } from 'vue'
 defineProps<{ table: DataTableValue }>()
 
-/**
- * Forward native attributes and slots from the headless row.
- */
 const CustomRow: FunctionalComponent<HTMLAttributes> = (props, { slots }) =>
   h('tr', { ...props, 'data-composed': 'row' }, slots.default?.())
 
-/**
- * Refs supplied to the headless component and its rendered child.
- */
 const cellRef = useTemplateRef('cellRef')
 const childRef = useTemplateRef('childRef')
 
-/**
- * Observable results of composed handlers and ref forwarding.
- */
 const parentClicks = ref(0)
 const childClicks = ref(0)
 const refsMatch = ref(false)
 
-/**
- * Focus the composed cell through the public component ref.
- */
 function focusCell() {
   refsMatch.value = childRef.value !== null && cellRef.value?.$el === childRef.value
   cellRef.value?.$el.focus()

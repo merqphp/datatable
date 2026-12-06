@@ -18,18 +18,9 @@ defineSlots<{
   default: (props: DataTableRowSlotProps<ResourceValue>) => unknown
 }>()
 
-/**
- * Forward the rendered element through the component ref.
- */
 const { forwardRef } = useForwardExpose()
 
-/**
- * Operations provided by the enclosing table root.
- */
 const table = useDataTableContext()
 
-/**
- * Cells resolved from the current row and table definition.
- */
 const cells = computed(() => table.getCells(props.row.key))
 </script>

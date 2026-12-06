@@ -1,9 +1,6 @@
 import type { DataTableRangeFilterControl, RangeOperator } from '@merq/datatable/react'
 import { comparisonOptions } from '../../../../filterPresentation'
 
-/**
- * Show the comparison and its numeric or date inputs.
- */
 export default function RangeFilter(filter: DataTableRangeFilterControl) {
   return (
     <fieldset className="grid gap-2">

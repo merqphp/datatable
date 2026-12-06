@@ -11,15 +11,11 @@ class ColumnCollection
     use Conditionable;
 
     /**
-     * Columns keyed by their resolved names.
-     *
      * @var array<string, Column>
      */
     protected array $columns = [];
 
     /**
-     * Create a column collection from an array or Laravel collection.
-     *
      * @param  array<array-key, Column|null>|Collection<array-key, Column|null>  $columns
      */
     public static function of(array|Collection $columns = []): static
@@ -71,9 +67,6 @@ class ColumnCollection
         return $this;
     }
 
-    /**
-     * Remove a column by its resolved name.
-     */
     public function remove(string $name): static
     {
         unset($this->columns[$name]);
@@ -117,9 +110,6 @@ class ColumnCollection
         return $this;
     }
 
-    /**
-     * Retrieve the custom name or generate an unused column name.
-     */
     protected function resolveColumnName(Column $column): string
     {
         if ($name = $column->getName()) {
@@ -136,8 +126,6 @@ class ColumnCollection
     }
 
     /**
-     * Retrieve all columns keyed by their resolved names.
-     *
      * @return Collection<string, Column>
      */
     public function all(): Collection

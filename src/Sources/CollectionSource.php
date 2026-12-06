@@ -13,15 +13,11 @@ use Merq\DataTable\SourceResult;
 class CollectionSource implements Filterable, Paginatable, Sortable
 {
     /**
-     * Items stored with their original source keys.
-     *
      * @var Collection<array-key, mixed>
      */
     protected Collection $items;
 
     /**
-     * Create a data source from an array or collection.
-     *
      * @param  array<array-key, mixed>|Collection<array-key, mixed>  $items
      */
     public function __construct(array|Collection $items)
@@ -29,22 +25,13 @@ class CollectionSource implements Filterable, Paginatable, Sortable
         $this->items = new Collection($items);
     }
 
-    /**
-     * Apply the constraint to a copy of the collection.
-     */
     public function filtered(Closure $constraint): static
     {
         return new static($constraint(new Collection($this->items)));
     }
 
-    /**
-     * Order a copy of the collection by attribute or callback.
-     */
     public function sorted(string|Closure $using, string $direction): static
     {
-        /**
-         * Collection passed to the sort callback with its original keys.
-         */
         $items = new Collection($this->items);
 
         return new static($using instanceof Closure
@@ -52,9 +39,6 @@ class CollectionSource implements Filterable, Paginatable, Sortable
             : $items->sortBy($using, SORT_REGULAR, $direction === 'desc'));
     }
 
-    /**
-     * Retrieve all items without modifying the source collection.
-     */
     public function get(): SourceResult
     {
         return new SourceResult(new Collection($this->items));

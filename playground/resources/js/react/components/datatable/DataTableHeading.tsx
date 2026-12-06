@@ -4,9 +4,6 @@ import {
   type DataTableHeadingProps,
 } from '@merq/datatable/react'
 
-/**
- * Style the headless column heading with Tailwind utilities.
- */
 export default function DataTableHeading({
   column,
   children,

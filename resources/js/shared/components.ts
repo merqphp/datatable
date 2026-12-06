@@ -1,6 +1,3 @@
-/**
- * Resolve a consumer component by its exact registered name.
- */
 export function resolveComponent<Component>(
   components: Readonly<Record<string, Component>>,
   name: string,

@@ -19,14 +19,8 @@ defineSlots<{
   default: (props: DataTableRootSlotProps<ResourceValue>) => unknown
 }>()
 
-/**
- * Core table capabilities used for rendering.
- */
 const features = tableFeatures({})
 
-/**
- * Core table model built from the reactive backend payload.
- */
 const table = useTable<typeof features, DataTableRowValue<ResourceValue>>({
   features,
   columns: computed(() =>
@@ -40,28 +34,16 @@ const table = useTable<typeof features, DataTableRowValue<ResourceValue>>({
   getRowId: (row) => String(row.key),
 })
 
-/**
- * Backend definitions indexed by their column identifiers.
- */
 const definitions = computed(
   () => new Map(props.table.columns.map((column) => [column.id, column])),
 )
 
-/**
- * Column definitions in the order resolved by the table model.
- */
 const columns = computed(() =>
   table.getAllLeafColumns().map((column) => definitions.value.get(column.id)!),
 )
 
-/**
- * Backend rows in the order resolved by the table model.
- */
 const rows = computed(() => table.getRowModel().rows.map((row) => row.original))
 
-/**
- * Pagination state and scoped Inertia filter navigation.
- */
 const pagination = computed(() => props.table.pagination)
 const filter = useFilter(() => ({
   only: props.reloadOnly,
@@ -76,9 +58,6 @@ onScopeDispose(
 )
 const controls = computed(() => tableControls(props.table, draft.value, filter))
 
-/**
- * Apply an allowed page size through the table's filter.
- */
 function setPerPage(value: number) {
   const current = pagination.value
 

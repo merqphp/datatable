@@ -6,17 +6,11 @@ use DateTimeInterface;
 
 class DateRange extends Range
 {
-    /**
-     * Identify the date range filter component.
-     */
     public function component(): string
     {
         return 'DataTable::Filters/DateRange';
     }
 
-    /**
-     * Use date inputs for the comparison values.
-     */
     protected function inputType(): string
     {
         return 'date';
@@ -34,9 +28,6 @@ class DateRange extends Range
         return checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1]) ? $value : null;
     }
 
-    /**
-     * Extract the calendar date from a date object or timestamp string.
-     */
     protected function rowValue(mixed $value): ?string
     {
         if ($value instanceof DateTimeInterface) {

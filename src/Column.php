@@ -11,41 +11,20 @@ abstract class Column
 {
     use Conditionable;
 
-    /**
-     * Custom name identifying the column.
-     */
     protected ?string $name = null;
 
-    /**
-     * Attribute or callback used to sort this column.
-     */
     protected string|Closure|null $sortUsing = null;
 
-    /**
-     * Create a new column.
-     */
     public function __construct(
-        /**
-         * The column title.
-         */
         protected string $title,
-        /**
-         * Attribute path or callback used to resolve the cell value.
-         */
         protected string|Closure|null $attribute = null,
     ) {}
 
-    /**
-     * Create a new column instance.
-     */
     public static function make(string $title, string|Closure|null $attribute = null): static
     {
         return new static($title, $attribute);
     }
 
-    /**
-     * Set the column title.
-     */
     public function title(string $title): static
     {
         $this->title = $title;
@@ -53,17 +32,11 @@ abstract class Column
         return $this;
     }
 
-    /**
-     * Retrieve the column title.
-     */
     public function getTitle(): string
     {
         return $this->title;
     }
 
-    /**
-     * Set a custom name for the column.
-     */
     public function name(?string $name): static
     {
         $this->name = $name;
@@ -71,22 +44,17 @@ abstract class Column
         return $this;
     }
 
-    /**
-     * Retrieve the custom column name.
-     */
     public function getName(): ?string
     {
         return $this->name;
     }
 
     /**
-     * Allow this column to order the source by an attribute or a custom callback.
+     * Sorting uses the cell attribute by default. For a computed column, supply an
+     * attribute or a callback that accepts the source and direction.
      */
     public function sortable(string|Closure|null $using = null): static
     {
-        /**
-         * Attribute used for sorting when no override is supplied.
-         */
         $attribute = $this->getAttribute();
         if ($using === null && $attribute instanceof Closure) {
             throw new InvalidArgumentException('A computed column needs a sort attribute or callback.');
@@ -97,21 +65,18 @@ abstract class Column
         return $this;
     }
 
-    /**
-     * Retrieve the sort attribute or callback, or null when sorting is disabled.
-     */
     public function getSortUsing(): string|Closure|null
     {
         return $this->sortUsing;
     }
 
     /**
-     * Retrieve the name of the component used to render a cell.
+     * Return the key used to register this cell renderer in the frontend.
      */
     abstract public function component(): string;
 
     /**
-     * Build the component props for a cell.
+     * Return the props passed to the registered cell renderer.
      */
     abstract public function toView(mixed $value, mixed $resource): array;
 
@@ -123,9 +88,6 @@ abstract class Column
         return $this->attribute ?? Str::snake($this->title);
     }
 
-    /**
-     * Resolve the cell value from a resource.
-     */
     public function resolveValue(mixed $resource): mixed
     {
         $attribute = $this->getAttribute();
@@ -135,9 +97,6 @@ abstract class Column
             : data_get($resource, $attribute);
     }
 
-    /**
-     * Build the column definition for the frontend.
-     */
     public function renderHeader(string $id): array
     {
         return [
@@ -146,9 +105,6 @@ abstract class Column
         ];
     }
 
-    /**
-     * Build a cell value for the given resource.
-     */
     public function renderCell(string $id, mixed $resource): array
     {
         return [

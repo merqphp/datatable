@@ -8,9 +8,6 @@ import RangeFilter from './components/datatable/filters/RangeFilter'
 import TextCell from './components/datatable/columns/TextCell'
 import EmailCell from './components/datatable/columns/EmailCell'
 
-/**
- * Renderers owned by the playground application.
- */
 const components = {
   'DataTable::Columns/Text': TextCell,
   'App::Columns/Email': EmailCell,

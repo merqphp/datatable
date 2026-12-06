@@ -46,12 +46,6 @@ import type { DataTableFilterControl } from '@merq/datatable/vue'
 import { computed } from 'vue'
 import { filterSummary } from '../../../../filterPresentation'
 
-/**
- * Filter shown in the popover.
- */
 const props = defineProps<{ filter: DataTableFilterControl }>()
-/**
- * Selection summary shown beside the filter title.
- */
 const summary = computed(() => filterSummary(props.filter))
 </script>

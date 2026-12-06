@@ -52,9 +52,6 @@ it('combines scoped search and multiple filters before pagination', function (st
 it('accepts table-defined filters and custom constraints while preserving source keys', function () {
     $table = new class extends Table
     {
-        /**
-         * Define the stock constraint used by this test table.
-         */
         public function filters(): array
         {
             return [Select::make('Availability', 'stock')->options(['yes' => 'In stock'])

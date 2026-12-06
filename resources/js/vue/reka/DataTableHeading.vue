@@ -23,8 +23,5 @@ defineSlots<{
   default?: (props: Pick<DataTableHeadingProps, 'column'>) => unknown
 }>()
 
-/**
- * Forward the rendered element through the component ref.
- */
 const { forwardRef } = useForwardExpose()
 </script>

@@ -6,8 +6,5 @@ use Merq\DataTable\SourceResult;
 
 interface Source
 {
-    /**
-     * Retrieve items from the data source.
-     */
     public function get(): SourceResult;
 }

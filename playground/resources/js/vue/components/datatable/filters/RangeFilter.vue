@@ -38,13 +38,7 @@ import type { DataTableRangeFilterControl } from '@merq/datatable/vue'
 import { computed } from 'vue'
 import { comparisonOptions } from '../../../../filterPresentation'
 
-/**
- * Range control supplied by the table.
- */
 const props = defineProps<DataTableRangeFilterControl>()
 defineOptions({ inheritAttrs: false })
-/**
- * Operator bound to the comparison selector.
- */
 const comparison = computed({ get: () => props.operator, set: (value) => props.setOperator(value) })
 </script>

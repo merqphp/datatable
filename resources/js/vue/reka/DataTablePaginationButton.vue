@@ -27,9 +27,6 @@ defineOptions({ inheritAttrs: false })
 const props = withDefaults(
   defineProps<
     DataTablePaginationButtonProps & {
-      /**
-       * Server URL selected by the navigation component.
-       */
       destination: 'prevPageUrl' | 'nextPageUrl'
     }
   >(),
@@ -40,21 +37,12 @@ defineSlots<{
   default?: (props: DataTablePaginationButtonSlotProps) => unknown
 }>()
 
-/**
- * Destination and availability derived from the current server pagination.
- */
 const { pagination, visit } = useDataTableContext()
 const href = computed(() => pagination.value?.[props.destination] ?? null)
 const isDisabled = computed(() => props.disabled || !href.value)
 
-/**
- * Forward the rendered element through the component ref.
- */
 const { forwardRef } = useForwardExpose()
 
-/**
- * Follow an available page through Inertia unless the consumer cancels it.
- */
 function navigate(event: MouseEvent) {
   if (event.defaultPrevented) return
 

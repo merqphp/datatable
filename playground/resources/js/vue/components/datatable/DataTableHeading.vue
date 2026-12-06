@@ -18,9 +18,6 @@
 <script setup lang="ts">
 import { DataTableHeading, DataTableSorting, type DataTableHeadingProps } from '@merq/datatable/vue'
 
-/**
- * Column definition passed to the heading and sort button.
- */
 const props = defineProps<DataTableHeadingProps>()
 
 defineSlots<{

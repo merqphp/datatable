@@ -10,33 +10,18 @@ import {
 } from '@merq/datatable/react'
 import { useRef, useState, type ComponentProps } from 'react'
 
-/**
- * Forward native attributes and refs from the headless cell.
- */
 function CustomCell(props: ComponentProps<'td'>) {
   return <td {...props} data-composed="cell" />
 }
 
-/**
- * Exercise element overrides, event composition and forwarded refs.
- */
 export default function Composition({ table }: { table: DataTableValue }) {
-  /**
-   * Refs supplied to the headless component and its rendered child.
-   */
   const cellRef = useRef<HTMLTableCellElement>(null)
   const childRef = useRef<HTMLTableCellElement>(null)
 
-  /**
-   * Observable results of composed handlers and ref forwarding.
-   */
   const [parentClicks, setParentClicks] = useState(0)
   const [childClicks, setChildClicks] = useState(0)
   const [refsMatch, setRefsMatch] = useState(false)
 
-  /**
-   * Focus the composed cell through the public component ref.
-   */
   function focusCell() {
     setRefsMatch(cellRef.current !== null && cellRef.current === childRef.current)
     cellRef.current?.focus()

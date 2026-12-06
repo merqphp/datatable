@@ -1,8 +1,5 @@
 import type { DataTableColumnValue, SortDirection } from './types'
 
-/**
- * Describe the active column order to assistive technology.
- */
 export function ariaSort(column: DataTableColumnValue) {
   switch (column.sorting?.direction) {
     case 'asc':
@@ -20,14 +17,8 @@ export function nextSort(
   sorting: NonNullable<DataTableColumnValue['sorting']>,
   draft: Record<string, unknown>,
 ) {
-  /**
-   * Query fields and default direction for this column.
-   */
   const { columnField, directionField, defaultDirection } = sorting
 
-  /**
-   * Current direction, including edits awaiting an Inertia response.
-   */
   let direction = sorting.direction
   if (Object.hasOwn(draft, columnField)) {
     direction = draft[columnField] === null ? defaultDirection : null
@@ -36,16 +27,10 @@ export function nextSort(
     }
   }
 
-  /**
-   * Direction selected by the next click.
-   */
   let next: SortDirection | null = 'asc'
   if (direction === 'asc') next = 'desc'
   if (direction === 'desc' && defaultDirection !== 'desc') next = null
 
-  /**
-   * Whether the URL can use the default ordering.
-   */
   const clear = next === null || next === defaultDirection
   return { [columnField]: clear ? null : id, [directionField]: clear ? null : next }
 }

@@ -4,14 +4,8 @@
 
 <script setup lang="ts">
 defineProps<{
-  /**
-   * Display label of the email link.
-   */
   label: string
 
-  /**
-   * Destination supplied by the PHP column.
-   */
   href: string
 }>()
 </script>

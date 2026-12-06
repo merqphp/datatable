@@ -8,35 +8,20 @@ use Illuminate\Support\Collection;
 
 abstract class Filter
 {
-    /**
-     * Query parameter name before the table prefix.
-     */
     protected string $name;
 
-    /**
-     * Application callback for constraining the data source.
-     */
     protected ?Closure $using = null;
 
     /**
      * Create a filter named after its source attribute.
      */
     public function __construct(
-        /**
-         * Label shown by the filter widget.
-         */
         protected string $title,
-        /**
-         * Source attribute used by the default constraint.
-         */
         protected string $attribute,
     ) {
         $this->name = $attribute;
     }
 
-    /**
-     * Create a filter for the given title and source attribute.
-     */
     public static function make(string $title, string $attribute): static
     {
         return new static($title, $attribute);
@@ -52,16 +37,14 @@ abstract class Filter
         return $this;
     }
 
-    /**
-     * Retrieve the query parameter name before any table prefix.
-     */
     public function getName(): string
     {
         return $this->name;
     }
 
     /**
-     * Set the callback that applies this filter to the source.
+     * The callback receives the source and the resolved filter value.
+     * Return the filtered collection or modify the Eloquent builder in place.
      */
     public function using(Closure $using): static
     {
@@ -70,9 +53,6 @@ abstract class Filter
         return $this;
     }
 
-    /**
-     * Identify the frontend component that renders the filter.
-     */
     abstract public function component(): string;
 
     /**
@@ -92,14 +72,8 @@ abstract class Filter
         return $this->constrain($source, $value);
     }
 
-    /**
-     * Limit the source to records matching the resolved value.
-     */
     abstract protected function constrain(Builder|Collection $source, string|array $value): Builder|Collection;
 
-    /**
-     * Build the frontend filter definition for the current selection.
-     */
     public function toView(string $field, string|array|null $value): array
     {
         return [

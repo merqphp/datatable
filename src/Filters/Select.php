@@ -9,15 +9,10 @@ use Illuminate\Support\Collection;
 class Select extends Filter
 {
     /**
-     * Selectable values mapped to display labels.
-     *
      * @var array<int|string, string>
      */
     protected array $options = [];
 
-    /**
-     * Whether the filter accepts multiple values.
-     */
     protected bool $multiple = false;
 
     /**
@@ -32,9 +27,6 @@ class Select extends Filter
         return $this;
     }
 
-    /**
-     * Allow more than one option to be selected.
-     */
     public function multiple(bool $multiple = true): static
     {
         $this->multiple = $multiple;
@@ -42,9 +34,6 @@ class Select extends Filter
         return $this;
     }
 
-    /**
-     * Identify the select filter component.
-     */
     public function component(): string
     {
         return 'DataTable::Filters/Select';
@@ -67,9 +56,6 @@ class Select extends Filter
             : (is_array($input) ? null : ($selection[0] ?? null));
     }
 
-    /**
-     * Keep records whose attribute matches a selected value.
-     */
     protected function constrain(Builder|Collection $source, string|array $value): Builder|Collection
     {
         $values = (array) $value;
@@ -91,9 +77,6 @@ class Select extends Filter
         });
     }
 
-    /**
-     * Include the choices and selection mode in the frontend filter definition.
-     */
     public function toView(string $field, string|array|null $value): array
     {
         $options = [];

@@ -9,9 +9,6 @@ import {
 import type { DataTableFilterControl } from '@merq/datatable/react'
 import { filterSummary } from '../../../../filterPresentation'
 
-/**
- * Show a filter widget in a popover.
- */
 export default function FilterPopover({
   filter,
   children,
@@ -19,9 +16,6 @@ export default function FilterPopover({
   filter: DataTableFilterControl
   children: ReactNode
 }) {
-  /**
-   * Selection summary shown beside the filter title.
-   */
   const summary = filterSummary(filter)
   return (
     <Popover presentation="popover">

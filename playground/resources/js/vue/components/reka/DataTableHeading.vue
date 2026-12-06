@@ -22,9 +22,6 @@ import {
   type DataTableHeadingProps,
 } from '@merq/datatable/vue/reka'
 
-/**
- * Column definition passed to the heading and sort button.
- */
 const props = defineProps<DataTableHeadingProps>()
 
 defineSlots<{

@@ -6,7 +6,6 @@ These rules apply throughout the repository, including the package, playground, 
 
 - Use four spaces for indentation, following `.editorconfig`.
 - Keep constants and properties together at the top of the class. If the class declares a constructor, place it immediately after the properties and before every other method, including static factories.
-- In PHP classes and interfaces outside migrations, document methods with multiline PHPDoc, including constructors, interface methods, abstract methods, and their implementations. Describe the method's purpose and follow the wording of nearby methods.
 
 ## JavaScript and TypeScript
 
@@ -18,7 +17,8 @@ These rules apply throughout the repository, including the package, playground, 
 ## Documentation comments
 
 - Keep database migrations free of documentation comments, including on the migration class and its `up()` and `down()` methods.
-- Add comments where they clarify a contract, purpose, or behavior. A file does not need a documentation block simply because it exists. Follow the short, descriptive style of the original UI package.
+- Focus documentation on the public PHP API. Document contracts a caller needs to know, such as callback inputs, defaults, side effects, and types that a signature cannot express.
+- Elsewhere, add a comment only when it explains a non-obvious constraint or the reason for a decision. Omit comments that restate a name, describe visible markup or styling, or repeat the same contract on an implementation.
 - Write PHPDoc and JSDoc descriptions in English.
 - Always write PHPDoc and JSDoc blocks across multiple lines. Put the opening `/**` and closing `*/` on separate lines, even for a single sentence or a single annotation.
 - Use "define" instead of "declare" when describing definitions.

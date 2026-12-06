@@ -5,9 +5,6 @@ import {
   DataTablePerPage,
 } from '@merq/datatable/react'
 
-/**
- * Compose the headless pagination controls with Tailwind styling.
- */
 export default function DataTablePagination() {
   return (
     <Pagination

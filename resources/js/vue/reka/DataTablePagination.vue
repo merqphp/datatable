@@ -16,13 +16,7 @@ defineSlots<{
   default: (props: DataTablePaginationSlotProps) => unknown
 }>()
 
-/**
- * Server pagination supplied by the nearest table root.
- */
 const { pagination } = useDataTableContext()
 
-/**
- * Forward the rendered element through the component ref.
- */
 const { forwardRef } = useForwardExpose()
 </script>

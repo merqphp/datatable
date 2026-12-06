@@ -8,17 +8,11 @@ use Orchestra\Testbench\TestCase as Orchestra;
 
 abstract class TestCase extends Orchestra
 {
-    /**
-     * Register the package and Inertia service providers.
-     */
     protected function getPackageProviders($app): array
     {
         return [DataTableServiceProvider::class, InertiaServiceProvider::class];
     }
 
-    /**
-     * Configure an in-memory database for package tests.
-     */
     protected function defineEnvironment($app): void
     {
         $app['config']->set('database.default', 'testing');

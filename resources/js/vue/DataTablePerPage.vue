@@ -17,8 +17,5 @@ defineSlots<{
   default: (props: DataTablePerPageSlotProps) => unknown
 }>()
 
-/**
- * Server page size and its Inertia update action.
- */
 const { pagination, setPerPage } = useDataTableContext()
 </script>

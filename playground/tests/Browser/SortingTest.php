@@ -7,9 +7,6 @@ it('cycles column sorting while preserving filters and resetting only the table 
         User::factory()->create(['name' => $name, 'team' => 'Design']);
     }
 
-    /**
-     * Filtered directory opened on the second page of the scoped table.
-     */
     $page = visit("/{$frontend}/users?prefixed=1&users_page=2&users_limit=2&users_team[]=Design&page=7")
         ->assertSee('Page 2 of 2')
         ->assertMissing('th[aria-sort]')

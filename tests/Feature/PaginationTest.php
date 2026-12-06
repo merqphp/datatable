@@ -107,9 +107,6 @@ it('supports array sources defined by a table class', function () {
     {
         protected array $perPageOptions = [1, 2];
 
-        /**
-         * Define the in-memory table data.
-         */
         public function source(): array
         {
             return [['name' => 'Ada'], ['name' => 'Grace']];
@@ -135,9 +132,6 @@ it('allows disabling pagination and returning to automatic mode', function (stri
 it('leaves custom sources unpaginated in automatic mode', function () {
     $source = new class implements Source
     {
-        /**
-         * Retrieve rows from a source without pagination support.
-         */
         public function get(): SourceResult
         {
             return new SourceResult(collect(range(1, 60)));

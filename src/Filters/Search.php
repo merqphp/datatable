@@ -9,20 +9,12 @@ use Illuminate\Support\Collection;
 class Search
 {
     /**
-     * Configure the searchable attributes or a custom search callback.
-     *
      * @param  list<string>|Closure  $attributes
      */
     public function __construct(
-        /**
-         * Source attributes or callback used to match the search term.
-         */
         protected array|Closure $attributes,
     ) {}
 
-    /**
-     * Match the search term against the configured attributes or apply the custom callback.
-     */
     public function apply(Builder|Collection $source, string $term): Builder|Collection
     {
         if ($this->attributes instanceof Closure) {

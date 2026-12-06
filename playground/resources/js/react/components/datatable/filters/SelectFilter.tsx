@@ -2,30 +2,15 @@ import { useId, useState } from 'react'
 import type { DataTableSelectFilterControl } from '@merq/datatable/react'
 import { chooseOption, selectedValues } from '../../../../filterPresentation'
 
-/**
- * Show the available options for a selection filter.
- */
 export default function SelectFilter(filter: DataTableSelectFilterControl) {
-  /**
-   * Name shared by this filter’s option inputs.
-   */
   const group = useId()
 
-  /**
-   * Search text used to narrow the visible options.
-   */
   const [query, setQuery] = useState('')
 
-  /**
-   * Options matching the local search text.
-   */
   const options = filter.options.filter((option) =>
     option.label.toLowerCase().includes(query.trim().toLowerCase()),
   )
 
-  /**
-   * Option keys selected in this filter.
-   */
   const selected = selectedValues(filter)
   return (
     <>

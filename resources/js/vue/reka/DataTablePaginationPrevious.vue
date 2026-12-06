@@ -16,8 +16,5 @@ defineSlots<{
   default?: (props: DataTablePaginationButtonSlotProps) => unknown
 }>()
 
-/**
- * Forward the rendered button through the component ref.
- */
 const { forwardRef } = useForwardExpose()
 </script>

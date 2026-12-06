@@ -142,17 +142,11 @@ it('builds custom component props from the resolved value and resource', functio
 
     $column = new class('Profile', 'name') extends Column
     {
-        /**
-         * Retrieve the consumer component name.
-         */
         public function component(): string
         {
             return 'App::Columns/Profile';
         }
 
-        /**
-         * Build the profile link from the value and resource.
-         */
         public function toView(mixed $value, mixed $resource): array
         {
             return ['label' => $value, 'href' => '/customers/'.$resource->getKey()];
@@ -177,17 +171,11 @@ it('serializes empty component props as an object', function () {
 
     $column = new class('Actions') extends Column
     {
-        /**
-         * Retrieve the consumer component name.
-         */
         public function component(): string
         {
             return 'App::Columns/Actions';
         }
 
-        /**
-         * Define a component without props.
-         */
         public function toView(mixed $value, mixed $resource): array
         {
             return [];

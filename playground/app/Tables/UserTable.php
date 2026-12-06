@@ -15,14 +15,8 @@ use Merq\DataTable\Table;
 
 class UserTable extends Table
 {
-    /**
-     * Team choices shared by the directory filter and seed data.
-     */
     public const TEAMS = ['Design', 'Engineering', 'Operations', 'Support'];
 
-    /**
-     * Define the columns shown in the user directory.
-     */
     public function columns(): array
     {
         return [
@@ -40,9 +34,6 @@ class UserTable extends Table
         ];
     }
 
-    /**
-     * Define the filters available in the user directory.
-     */
     public function filters(): array
     {
         return [

@@ -7,26 +7,14 @@ use Illuminate\Support\Collection;
 
 abstract class Range extends Filter
 {
-    /**
-     * Comparison operators that take a single value.
-     */
     private const COMPARISONS = [
         'eq' => '=', 'lt' => '<', 'lte' => '<=', 'gt' => '>', 'gte' => '>=',
     ];
 
-    /**
-     * Identify the input type for comparison values.
-     */
     abstract protected function inputType(): string;
 
-    /**
-     * Normalize a comparison value or return null if it is invalid.
-     */
     abstract protected function normalize(mixed $value): ?string;
 
-    /**
-     * Resolve a single comparison or the bounds of an interval.
-     */
     public function resolve(mixed $input): ?array
     {
         if (! is_array($input)) {
@@ -58,9 +46,6 @@ abstract class Range extends Filter
         return $operator === 'between' ? $bounds : ['operator' => $operator, ...$bounds];
     }
 
-    /**
-     * Apply the comparison or interval to the source attribute.
-     */
     protected function constrain(Builder|Collection $source, string|array $value): Builder|Collection
     {
         $operator = $value['operator'] ?? 'between';
@@ -113,17 +98,11 @@ abstract class Range extends Filter
         });
     }
 
-    /**
-     * Normalize a collection item's attribute for comparison.
-     */
     protected function rowValue(mixed $value): ?string
     {
         return $this->normalize($value);
     }
 
-    /**
-     * Include the input type in the frontend range definition.
-     */
     public function toView(string $field, string|array|null $value): array
     {
         return [...parent::toView($field, $value), 'inputType' => $this->inputType()];

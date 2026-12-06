@@ -8,9 +8,6 @@ import type {
 
 export type PageDestination = 'prevPageUrl' | 'nextPageUrl'
 
-/**
- * Resolve the destination and availability of a pagination button.
- */
 export function paginationButtonState(
   pagination: DataTablePaginationValue,
   destination: PageDestination,
@@ -20,9 +17,6 @@ export function paginationButtonState(
   return { pagination, href, disabled: disabled || !href }
 }
 
-/**
- * Default HTML elements for the table parts.
- */
 export const tableElements = {
   heading: 'th',
   row: 'tr',
@@ -34,9 +28,6 @@ export const tableElements = {
   'clear-filter-button': 'button',
 } as const
 
-/**
- * Define the attributes and interactions shared by the UI SDK adapters.
- */
 export const tablePrimitive = definePrimitive({
   name: 'data-table',
   state: () => ({}),

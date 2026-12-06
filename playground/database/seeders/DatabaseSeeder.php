@@ -10,9 +10,6 @@ use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
-    /**
-     * Populate the directory with records for testing search, filters and sorting.
-     */
     public function run(): void
     {
         foreach ([
