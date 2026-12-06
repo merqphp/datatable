@@ -18,6 +18,9 @@ use Merq\DataTable\SourceResult;
 class ScoutSource implements Filterable, Paginatable, Sortable, Summarizable, ChecksExistence
 {
     public function __construct(
+        /**
+         * Base Scout search whose index, term and constraints are used for table queries.
+         */
         protected Builder $builder,
     ) {}
 

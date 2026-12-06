@@ -8,18 +8,33 @@ use Illuminate\Support\Collection;
 use Laravel\Scout\Builder as ScoutBuilder;
 use Laravel\Scout\Engines\DatabaseEngine;
 use LogicException;
+use Merq\DataTable\Concerns\HasDisplayCondition;
 
 abstract class Filter
 {
+    use HasDisplayCondition;
+
+    /**
+     * Unprefixed name used in requests and filter dependencies.
+     */
     protected string $name;
 
+    /**
+     * Optional callback that receives the source and the normalized selection.
+     */
     protected ?Closure $using = null;
 
     /**
      * Create a filter named after its source attribute.
      */
     public function __construct(
+        /**
+         * Label shown on the filter control.
+         */
         protected string $title,
+        /**
+         * Source attribute used by the built-in filter constraint.
+         */
         protected string $attribute,
     ) {
         $this->name = $attribute;

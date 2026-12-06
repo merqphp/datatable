@@ -141,6 +141,7 @@ export interface DataTableValue<ResourceValue = unknown> {
   emptyState?: 'table' | 'results'
   search?: { field: string; value: string }
   filters?: DataTableFilterValue[]
+  hiddenFilterFields?: string[]
   columns: DataTableColumnValue[]
   rows: DataTableRowValue<ResourceValue>[]
   pagination: DataTablePaginationValue | null

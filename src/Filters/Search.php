@@ -14,6 +14,9 @@ class Search
      * @param  list<string>|Closure|null  $attributes
      */
     public function __construct(
+        /**
+         * @var list<string>|Closure|null Attributes to search, a custom search callback, or null for the Scout index.
+         */
         protected array|Closure|null $attributes,
     ) {}
 

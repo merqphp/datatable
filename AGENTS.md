@@ -17,7 +17,8 @@ These rules apply throughout the repository, including the package, playground, 
 ## Documentation comments
 
 - Keep database migrations free of documentation comments, including on the migration class and its `up()` and `down()` methods.
-- Focus documentation on the public PHP API. Document contracts a caller needs to know, such as callback inputs, defaults, side effects, and types that a signature cannot express.
+- Give every PHP class and trait property its own multiline PHPDoc block, including static properties and properties promoted in constructors. Place it directly above the property declaration. This requirement applies to properties only, including in the playground and tests.
+- Focus other documentation on the public PHP API. Document contracts a caller needs to know, such as callback inputs, defaults, side effects, and types that a signature cannot express.
 - Elsewhere, add a comment only when it explains a non-obvious constraint or the reason for a decision. Omit comments that restate a name, describe visible markup or styling, or repeat the same contract on an implementation.
 - Write PHPDoc and JSDoc descriptions in English.
 - Always write PHPDoc and JSDoc blocks across multiple lines. Put the opening `/**` and closing `*/` on separate lines, even for a single sentence or a single annotation.

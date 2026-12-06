@@ -6,21 +6,41 @@ use Closure;
 use Illuminate\Support\Str;
 use Illuminate\Support\Traits\Conditionable;
 use InvalidArgumentException;
+use Merq\DataTable\Concerns\HasDisplayCondition;
 
 abstract class Column
 {
     use Conditionable;
+    use HasDisplayCondition;
 
+    /**
+     * Explicit column ID. The column collection generates an ID when omitted.
+     */
     protected ?string $name = null;
 
+    /**
+     * Source attribute or ordering callback. Null disables sorting for this column.
+     */
     protected string|Closure|null $sortUsing = null;
 
+    /**
+     * Callback for the footer cell, evaluated when the result contains rows.
+     */
     protected ?Closure $summary = null;
 
+    /**
+     * Pass all matching rows to the summary callback when enabled.
+     */
     protected bool $summarizeAll = false;
 
     public function __construct(
+        /**
+         * Heading displayed above this column.
+         */
         protected string $title,
+        /**
+         * Source attribute or row callback. Null uses the snake-case column title.
+         */
         protected string|Closure|null $attribute = null,
     ) {}
 

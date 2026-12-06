@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Laravel\Scout\Builder as ScoutBuilder;
 use Merq\DataTable\Columns\Text;
+use Merq\DataTable\FilterState;
 use Merq\DataTable\Filters\Boolean;
 use Merq\DataTable\Filters\DateRange;
 use Merq\DataTable\Filters\NumberRange;
@@ -33,6 +34,8 @@ class UserTable extends Table
             })->name('joined')->sortable('created_at'),
             Text::make('Activity', fn ($user) => data_get($user, 'active') ? 'Active' : 'Inactive'),
             Text::make('Verification', fn ($user) => data_get($user, 'email_verified_at') ? 'Verified' : 'Unverified'),
+            Text::make('Verified on', fn ($user) => substr((string) data_get($user, 'email_verified_at'), 0, 10))
+                ->name('verified_on')->sortable('email_verified_at')->displayWhen(self::showVerificationDate(...)),
         ];
     }
 
@@ -52,8 +55,14 @@ class UserTable extends Table
                         ? $source->whereNotNull('email_verified_at')
                         : $source->whereNull('email_verified_at');
                 }),
+            DateRange::make('Verified on', 'email_verified_at')->name('verified_on')->displayWhen(self::showVerificationDate(...)),
             NumberRange::make('Projects', 'projects'),
             DateRange::make('Joined', 'created_at')->name('joined'),
         ];
+    }
+
+    private static function showVerificationDate(FilterState $filters): bool
+    {
+        return $filters->value('verification') === 'verified';
     }
 }

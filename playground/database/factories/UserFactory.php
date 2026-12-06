@@ -12,6 +12,9 @@ use Illuminate\Support\Str;
  */
 class UserFactory extends Factory
 {
+    /**
+     * Cached password hash shared by users created by the factory.
+     */
     protected static ?string $password;
 
     /**

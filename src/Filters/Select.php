@@ -14,6 +14,9 @@ class Select extends Filter
      */
     protected array $options = [];
 
+    /**
+     * Accept a list of option keys when enabled, or one key otherwise.
+     */
     protected bool $multiple = false;
 
     /**

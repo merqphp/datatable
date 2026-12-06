@@ -8,6 +8,9 @@ class SearchableCustomer extends Customer
 {
     use Searchable;
 
+    /**
+     * @var string Model table shared with the non-Scout customer fixture.
+     */
     protected $table = 'customers';
 
     public function toSearchableArray(): array

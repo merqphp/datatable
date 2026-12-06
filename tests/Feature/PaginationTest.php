@@ -106,6 +106,9 @@ it('preserves numeric source keys between pages', function () {
 it('supports array sources defined by a table class', function () {
     $table = new class extends Table
     {
+        /**
+         * @var list<int>
+         */
         protected array $perPageOptions = [1, 2];
 
         public function source(): array

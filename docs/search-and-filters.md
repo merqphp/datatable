@@ -53,6 +53,47 @@ Open a number or date filter and choose a comparison.
 
 **Between** includes both endpoints. **Not between** matches values strictly outside them. You can also enter just one endpoint. Dates compare whole calendar days. For example, **After July 20** starts on July 21, while **On or after July 20** includes all of July 20.
 
+## Dependent filters and columns
+
+An order table can offer a payment-date filter and column once the reader selects **Paid**. Give both definitions the same condition.
+
+```php
+use Merq\DataTable\Columns\Text;
+use Merq\DataTable\FilterState;
+use Merq\DataTable\Filters\DateRange;
+use Merq\DataTable\Filters\Select;
+
+$paid = fn (FilterState $filters) => $filters->value('status') === 'paid';
+
+$table->withFilters([
+    Select::make('Status', 'status')->options(['open' => 'Open', 'paid' => 'Paid']),
+    DateRange::make('Paid on', 'paid_at')->displayWhen($paid),
+])->column(Text::make('Paid on', 'paid_at')->name('paid_at')->displayWhen($paid));
+```
+
+Use `value('status')` for a specific selection and `isApplied('status')` for any active selection, including a Boolean **No**. A multiple-select value is an array. Read filters by their configured names even on a prefixed table. Use `value('search')` to read the current search term. A dependency can appear anywhere in the definition list, and a chain of dependencies must be free of cycles.
+
+`displayUnless($condition)` reverses the condition. Both methods also accept a boolean, such as a permission check. A new condition replaces the previous one. Pass `null` to remove it.
+
+A hidden filter has no effect on results or on other filters. A bookmarked selection takes effect again if its control reappears. **Clear filters** also clears submitted selections for conditionally hidden filters. Hidden columns are omitted from the table, its summaries and the available sort orders.
+
+## Customize an existing table
+
+Start with your table class and limit the controls and columns for a particular page.
+
+```php
+$table = OrderTable::make($orders)
+    ->onlyFilters(['status', 'paid_at'])
+    ->onlyColumns(['reference', 'status', 'paid_at']);
+
+$table->getFilter('paid_at')?->displayWhen($paid);
+$table->getColumn('reference')?->title('Order number');
+```
+
+`onlyFilters()` and `onlyColumns()` take a name or list of names. Repeated calls add names and preserve the original display order. Use `exceptFilters()` and `exceptColumns()` to exclude names, including ones previously allowed. Give columns an explicit `name()` when targeting them across table variants.
+
+`withoutFilter()` disables all filter widgets and their constraints. Text search remains available. `withoutColumns()` hides every column. Pass `false` to either method to restore the configured selection. Use `filter()` or `column()` to replace a definition registered under the same name.
+
 <SyncedCodeGroups>
 
 ## Register filter controls

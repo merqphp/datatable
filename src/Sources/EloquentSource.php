@@ -19,6 +19,9 @@ use Merq\DataTable\SourceResult;
 class EloquentSource implements Filterable, Paginatable, CursorPaginatable, Sortable, Summarizable, ChecksExistence
 {
     public function __construct(
+        /**
+         * Base Eloquent query whose constraints are preserved across table requests.
+         */
         protected Builder $builder,
     ) {}
 

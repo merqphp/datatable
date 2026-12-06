@@ -29,12 +29,24 @@ class Table implements ProvidesInertiaProperty
 {
     use Conditionable;
 
+    /**
+     * Adapter supplied by the caller or resolved from source() on first access.
+     */
     protected ?Source $source = null;
 
+    /**
+     * Registered column definitions, initialized on first access.
+     */
     protected ?ColumnCollection $columns = null;
 
+    /**
+     * Null uses the pagination capabilities of the source.
+     */
     protected ?bool $paginate = null;
 
+    /**
+     * Read pages using cursors when enabled.
+     */
     protected bool $cursorPagination = false;
 
     /**
@@ -42,10 +54,19 @@ class Table implements ProvidesInertiaProperty
      */
     protected array $perPageOptions = [25, 50, 100];
 
+    /**
+     * Page size used when the request omits a valid size.
+     */
     protected ?int $defaultPerPage = null;
 
+    /**
+     * Prefix shared by this table's search, filter, sort and pagination parameters.
+     */
     protected ?string $queryPrefix = null;
 
+    /**
+     * Null disables the search control and its query constraint.
+     */
     protected ?Search $search = null;
 
     /**
@@ -58,8 +79,48 @@ class Table implements ProvidesInertiaProperty
      */
     protected array $additionalFilters = [];
 
+    /**
+     * Filter names allowed before visibility conditions are evaluated. Null allows all names.
+     *
+     * @var list<string>|null
+     */
+    protected ?array $onlyFilters = null;
+
+    /**
+     * @var list<string> Filter names excluded even when explicitly allowed.
+     */
+    protected array $exceptFilters = [];
+
+    /**
+     * Disable filter widgets and their constraints independently of text search.
+     */
+    protected bool $withoutFilter = false;
+
+    /**
+     * Column IDs allowed before visibility conditions are evaluated. Null allows all IDs.
+     *
+     * @var list<string>|null
+     */
+    protected ?array $onlyColumns = null;
+
+    /**
+     * @var list<string> Column IDs excluded even when explicitly allowed.
+     */
+    protected array $exceptColumns = [];
+
+    /**
+     * Temporarily suppress all columns while retaining their definitions.
+     */
+    protected bool $withoutColumns = false;
+
+    /**
+     * Sortable column ID used when the request supplies no valid sort.
+     */
     protected ?string $defaultSortColumn = null;
 
+    /**
+     * @var 'asc'|'desc'
+     */
     protected string $defaultSortDirection = 'asc';
 
     /**
@@ -82,10 +143,9 @@ class Table implements ProvidesInertiaProperty
      *
      * @return array{?string, string}
      */
-    protected function resolveSort(Request $request): array
+    protected function resolveSort(Request $request, Collection $columns): array
     {
-        $columns = $this->getColumns()->all();
-        if ($this->defaultSortColumn !== null && $columns->get($this->defaultSortColumn)?->getSortUsing() === null) {
+        if ($this->defaultSortColumn !== null && $this->getColumn($this->defaultSortColumn)?->getSortUsing() === null) {
             throw new LogicException('The default sort column must exist and be sortable.');
         }
 
@@ -98,7 +158,7 @@ class Table implements ProvidesInertiaProperty
             return [$id, $direction];
         }
 
-        return [$this->defaultSortColumn, $this->defaultSortDirection];
+        return [$columns->get($this->defaultSortColumn) ? $this->defaultSortColumn : null, $this->defaultSortDirection];
     }
 
     /**
@@ -123,8 +183,11 @@ class Table implements ProvidesInertiaProperty
 
     public function filter(Filter $filter): static
     {
-        $this->additionalFilters[] = $filter;
-        $this->filterDefinitions = null;
+        if ($this->filterDefinitions === null) {
+            $this->additionalFilters[] = $filter;
+        } else {
+            $this->filterDefinitions[$filter->getName()] = $filter;
+        }
 
         return $this;
     }
@@ -157,30 +220,60 @@ class Table implements ProvidesInertiaProperty
         return $this->filterDefinitions;
     }
 
-    protected function filterValues(Request $request): iterable
+    /**
+     * Access a registered definition to customize this table instance.
+     */
+    public function getFilter(string $name): ?Filter
     {
-        $query = $request->query();
+        return $this->getFilters()[$name] ?? null;
+    }
 
-        if ($this->search !== null) {
-            $field = $this->qualifyQueryField('search');
-            $term = is_string($query[$field] ?? null) ? trim($query[$field]) : '';
-            yield [$this->search, $field, $term];
-        }
+    /**
+     * Add names to the filter allowlist. An empty initial list selects none.
+     */
+    public function onlyFilters(string|array $names): static
+    {
+        $this->onlyFilters = array_merge($this->onlyFilters ?? [], (array) $names);
 
-        foreach ($this->getFilters() as $filter) {
-            $name = $filter->getName();
+        return $this;
+    }
+
+    /**
+     * Exclusions take precedence over onlyFilters().
+     */
+    public function exceptFilters(string|array $names): static
+    {
+        $this->exceptFilters = array_merge($this->exceptFilters, (array) $names);
+
+        return $this;
+    }
+
+    /**
+     * Disable all filter widgets and their constraints. Search is configured separately.
+     */
+    public function withoutFilter(bool $without = true): static
+    {
+        $this->withoutFilter = $without;
+
+        return $this;
+    }
+
+    protected function filterState(Request $request): FilterState
+    {
+        $filters = $this->withoutFilter ? [] : collect($this->getFilters())
+            ->only($this->onlyFilters)->except($this->exceptFilters)->all();
+
+        foreach (array_keys($filters) as $name) {
             if (! preg_match('/^[a-zA-Z0-9_-]+$/D', $name) || in_array($name, ['page', 'cursor', 'limit', 'search', 'sort_by', 'sort_direction'], true)) {
                 throw new InvalidArgumentException("Invalid filter name [{$name}].");
             }
-
-            $field = $this->qualifyQueryField($name);
-            yield [$filter, $field, $filter->resolve($query[$field] ?? null)];
         }
-    }
 
-    protected function filterIsApplied(string|array|null $value): bool
-    {
-        return $value !== null && $value !== [] && $value !== '';
+        if ($this->search !== null) {
+            $filters = ['search' => $this->search] + $filters;
+        }
+
+        return new FilterState($filters, $request->query(), $this->queryPrefix ?? '');
     }
 
     public static function make(Source|Builder|ScoutBuilder|Collection|array|null $source = null): static
@@ -234,29 +327,45 @@ class Table implements ProvidesInertiaProperty
 
     public function getResult(?Request $request = null): SourceResult
     {
-        $request ??= request();
-        $source = $this->getSource();
+        return $this->resolveTable($request ?? request())[0];
+    }
 
-        foreach ($this->filterValues($request) as [$filter, , $value]) {
-            if (! $this->filterIsApplied($value)) {
+    /**
+     * Resolve visibility once for querying, sorting, and rendering this request.
+     *
+     * @return array{SourceResult, FilterState, Collection, ?string, string}
+     */
+    protected function resolveTable(Request $request): array
+    {
+        $source = $this->getSource();
+        $filters = $this->filterState($request);
+        $columns = $this->getColumns()->all()
+            ->only($this->withoutColumns ? [] : $this->onlyColumns)
+            ->except($this->exceptColumns)
+            ->filter(fn (Column $column) => $column->shouldDisplay($filters));
+
+        foreach ($filters->visible() as $name => $filter) {
+            if (! $filters->isApplied($name)) {
                 continue;
             }
 
             if (! $source instanceof Filterable) {
                 throw new LogicException('The table source must implement Filterable to apply search or filters.');
             }
-            $source = $source->filtered(fn ($items) => $filter->apply($items, $value));
+            $source = $source->filtered(fn ($items) => $filter->apply($items, $filters->value($name)));
         }
 
-        [$id, $direction] = $this->resolveSort($request);
+        [$id, $direction] = $this->resolveSort($request, $columns);
         if ($id !== null) {
             if (! $source instanceof Sortable) {
                 throw new LogicException('The table source must implement Sortable to apply sorting.');
             }
-            $source = $source->sorted($this->getColumns()->all()->get($id)->getSortUsing(), $direction);
+            $source = $source->sorted($columns->get($id)->getSortUsing(), $direction);
         }
 
-        return $this->readPage($source, $request)->withSource($source);
+        $result = $this->readPage($source, $request)->withSource($source);
+
+        return [$result, $filters, $columns, $id, $direction];
     }
 
     protected function readPage(Source $source, Request $request): SourceResult
@@ -456,11 +565,46 @@ class Table implements ProvidesInertiaProperty
         return $this;
     }
 
-    protected function renderRow(mixed $resource, int|string $key): array
+    /**
+     * Access a registered column by its ID, including one defined in columns().
+     */
+    public function getColumn(string $name): ?Column
+    {
+        return $this->getColumns()->all()->get($name);
+    }
+
+    /**
+     * Add IDs to the column allowlist while preserving the table's column order.
+     */
+    public function onlyColumns(string|array $names): static
+    {
+        $this->onlyColumns = array_merge($this->onlyColumns ?? [], (array) $names);
+
+        return $this;
+    }
+
+    /**
+     * Exclusions take precedence over onlyColumns().
+     */
+    public function exceptColumns(string|array $names): static
+    {
+        $this->exceptColumns = array_merge($this->exceptColumns, (array) $names);
+
+        return $this;
+    }
+
+    public function withoutColumns(bool $without = true): static
+    {
+        $this->withoutColumns = $without;
+
+        return $this;
+    }
+
+    protected function renderRow(mixed $resource, int|string $key, Collection $columns): array
     {
         return [
             'key' => $resource instanceof Model ? ($resource->getKey() ?? $key) : $key,
-            'cells' => $this->getColumns()->all()
+            'cells' => $columns
                 ->map(fn (Column $column, int|string $id): array => $column->renderCell((string) $id, $resource))
                 ->values()
                 ->all(),
@@ -526,12 +670,13 @@ class Table implements ProvidesInertiaProperty
      */
     public function toInertiaProperty(PropertyContext $context): array
     {
-        $result = $this->getResult($context->request);
-        [$sortColumn, $direction] = $this->resolveSort($context->request);
+        [$result, $filters, $columns, $sortColumn, $direction] = $this->resolveTable($context->request);
         $controls = [];
         $hasConstraints = false;
-        foreach ($this->filterValues($context->request) as [$filter, $field, $value]) {
-            $hasConstraints = $hasConstraints || $this->filterIsApplied($value);
+        foreach ($filters->visible() as $name => $filter) {
+            $field = $this->qualifyQueryField($name);
+            $value = $filters->value($name);
+            $hasConstraints = $hasConstraints || $filters->isApplied($name);
             if ($filter instanceof Search) {
                 $controls['search'] = ['field' => $field, 'value' => $value];
             } else {
@@ -539,12 +684,17 @@ class Table implements ProvidesInertiaProperty
             }
         }
 
+        $hiddenFields = $filters->submittedHiddenFields();
+        if ($hiddenFields !== []) {
+            $controls['hiddenFilterFields'] = $hiddenFields;
+        }
+
         if ($result->items->isEmpty()) {
             $controls['emptyState'] = $hasConstraints && $this->sourceHasRows() ? 'results' : 'table';
         }
 
         return [
-            'columns' => $this->getColumns()->all()
+            'columns' => $columns
                 ->map(function (Column $column, int|string $id) use ($sortColumn, $direction, $result): array {
                     $header = $column->renderHeader((string) $id);
                     if ($column->getSortUsing() !== null) {
@@ -566,7 +716,7 @@ class Table implements ProvidesInertiaProperty
                 ->values()
                 ->all(),
             'rows' => $result->items
-                ->map(fn (mixed $resource, int|string $key): array => $this->renderRow($resource, $key))
+                ->map(fn (mixed $resource, int|string $key): array => $this->renderRow($resource, $key, $columns))
                 ->values()
                 ->all(),
             'pagination' => $this->renderPagination($result->pagination, $context->request),

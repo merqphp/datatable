@@ -10,13 +10,22 @@ use Merq\DataTable\Contracts\Summarizable;
 
 class SourceResult
 {
+    /**
+     * Filtered source used to compute summaries across pages.
+     */
     protected ?Source $source = null;
 
     /**
      * @param  Collection<array-key, mixed>  $items
      */
     public function __construct(
+        /**
+         * @var Collection<array-key, mixed> Rows returned for this page or unpaginated result.
+         */
         public readonly Collection $items,
+        /**
+         * Navigation for the current result. Null when pagination is disabled.
+         */
         public readonly Pagination|CursorPagination|null $pagination = null,
     ) {}
 

@@ -286,6 +286,7 @@ export function tableControls(
         'multiple' in filter && filter.multiple ? [] : null,
       ]),
     )
+    for (const field of table.hiddenFilterFields ?? []) fields[field] = null
     if (includeSearch && definition) fields[definition.field] = ''
     update(fields)
   }

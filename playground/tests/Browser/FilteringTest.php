@@ -183,3 +183,30 @@ it('changes numeric and calendar comparisons and restores them from history', fu
         ->assertQueryStringHas('keep', 'yes')
         ->assertNoJavaScriptErrors();
 })->with('frontends');
+
+it('shows dependent date controls and clears a previously selected hidden date', function (string $frontend, string $source) {
+    User::factory()->create(['name' => 'Verified user', 'email_verified_at' => '2025-01-02']);
+    User::factory()->unverified()->create(['name' => 'Pending user']);
+
+    visit("/{$frontend}/users/{$source}?verification=unverified&verified_on[from]=2025-01-01")
+        ->assertSee('Pending user')
+        ->assertMissing('button[data-filter="verified_on"]')
+        ->assertMissing('th:has-text("Verified on")')
+        ->click('Clear filters')
+        ->assertSee('Verified user')
+        ->assertScript('Array.from(new URLSearchParams(location.search).keys()).includes("verified_on[from]")', false)
+        ->click('button[data-filter="verification"]')
+        ->check('input[value="verified"]')
+        ->keys('input[value="verified"]', 'Escape')
+        ->assertPresent('button[data-filter="verified_on"]')
+        ->assertPresent('th:has-text("Verified on")')
+        ->assertSee('2025-01-02')
+        ->assertDontSee('Pending user')
+        ->click('Clear filters')
+        ->assertMissing('th:has-text("Verified on")')
+        ->assertMissing('button[data-filter="verified_on"]')
+        ->assertSee('Pending user')
+        ->back()
+        ->assertPresent('th:has-text("Verified on")')
+        ->assertNoJavaScriptErrors();
+})->with('frontends')->with(['eloquent', 'scout', 'collection']);
