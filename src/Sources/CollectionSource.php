@@ -8,10 +8,11 @@ use Merq\DataTable\Contracts\ChecksExistence;
 use Merq\DataTable\Contracts\Filterable;
 use Merq\DataTable\Contracts\Paginatable;
 use Merq\DataTable\Contracts\Sortable;
+use Merq\DataTable\Contracts\Summarizable;
 use Merq\DataTable\Pagination;
 use Merq\DataTable\SourceResult;
 
-class CollectionSource implements Filterable, Paginatable, Sortable, ChecksExistence
+class CollectionSource implements Filterable, Paginatable, Sortable, Summarizable, ChecksExistence
 {
     /**
      * @var Collection<array-key, mixed>
@@ -43,6 +44,11 @@ class CollectionSource implements Filterable, Paginatable, Sortable, ChecksExist
         return new static($using instanceof Closure
             ? $using($items, $direction)
             : $items->sortBy($using, SORT_REGULAR, $direction === 'desc'));
+    }
+
+    public function summarize(Closure $summary): mixed
+    {
+        return $summary(new Collection($this->items));
     }
 
     public function get(): SourceResult

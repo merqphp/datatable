@@ -68,6 +68,9 @@ function setPerPage(value: number) {
 
 provideDataTableContext({
   controls,
+  footerColumns: computed(() =>
+    columns.value.some((column) => column.summary) ? columns.value : [],
+  ),
   pagination,
   visit: filter.visit,
   setPerPage,

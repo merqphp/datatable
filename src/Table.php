@@ -253,6 +253,11 @@ class Table implements ProvidesInertiaProperty
             $source = $source->sorted($this->getColumns()->all()->get($id)->getSortUsing(), $direction);
         }
 
+        return $this->readPage($source, $request)->withSource($source);
+    }
+
+    protected function readPage(Source $source, Request $request): SourceResult
+    {
         if (! $this->cursorPagination && ! ($this->paginate ?? $source instanceof Paginatable)) {
             return $source->get();
         }
@@ -537,7 +542,7 @@ class Table implements ProvidesInertiaProperty
 
         return [
             'columns' => $this->getColumns()->all()
-                ->map(function (Column $column, int|string $id) use ($sortColumn, $direction): array {
+                ->map(function (Column $column, int|string $id) use ($sortColumn, $direction, $result): array {
                     $header = $column->renderHeader((string) $id);
                     if ($column->getSortUsing() !== null) {
                         $header['sorting'] = [
@@ -546,6 +551,11 @@ class Table implements ProvidesInertiaProperty
                             'direction' => $sortColumn === (string) $id ? $direction : null,
                             'defaultDirection' => $this->defaultSortColumn === (string) $id ? $this->defaultSortDirection : null,
                         ];
+                    }
+
+                    $summary = $column->renderSummary((string) $id, $result);
+                    if ($summary !== null) {
+                        $header['summary'] = $summary;
                     }
 
                     return $header;

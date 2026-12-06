@@ -11,11 +11,12 @@ use Merq\DataTable\Contracts\CursorPaginatable;
 use Merq\DataTable\Contracts\Filterable;
 use Merq\DataTable\Contracts\Paginatable;
 use Merq\DataTable\Contracts\Sortable;
+use Merq\DataTable\Contracts\Summarizable;
 use Merq\DataTable\CursorPagination;
 use Merq\DataTable\Pagination;
 use Merq\DataTable\SourceResult;
 
-class EloquentSource implements Filterable, Paginatable, CursorPaginatable, Sortable, ChecksExistence
+class EloquentSource implements Filterable, Paginatable, CursorPaginatable, Sortable, Summarizable, ChecksExistence
 {
     public function __construct(
         protected Builder $builder,
@@ -46,6 +47,11 @@ class EloquentSource implements Filterable, Paginatable, CursorPaginatable, Sort
     public function getBuilder(): Builder
     {
         return $this->builder;
+    }
+
+    public function summarize(Closure $summary): mixed
+    {
+        return $summary(clone $this->builder);
     }
 
     public function get(): SourceResult

@@ -8,6 +8,7 @@ export interface DataTableSortingSlotProps {
 }
 
 export interface DataTableColumnValue {
+  summary?: DataTableCellValue
   id: string
   sorting?: {
     columnField: string

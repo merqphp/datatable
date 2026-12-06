@@ -1,9 +1,10 @@
 import type { TableControls } from '../shared/filter'
 import { createContext, useContext } from 'react'
-import type { DataTableCellValue, DataTablePaginationValue } from '../shared'
+import type { DataTableColumnValue, DataTableCellValue, DataTablePaginationValue } from '../shared'
 
 interface DataTableContextValue {
   controls: TableControls
+  footerColumns: DataTableColumnValue[]
   getCells: (key: string | number) => DataTableCellValue[]
   pagination: DataTablePaginationValue | null
   visit: (url: string) => void

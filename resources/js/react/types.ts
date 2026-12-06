@@ -42,6 +42,15 @@ export interface DataTablePaginationButtonProps extends Omit<PartProps<'button'>
   children: ReactNode | ((props: DataTablePaginationButtonSlotProps) => ReactNode)
 }
 
+export interface DataTableFooterProps extends Omit<PartProps<'tfoot'>, 'children'> {
+  children: ReactNode | ((props: { columns: DataTableColumnValue[] }) => ReactNode)
+}
+
+export interface DataTableFooterCellProps extends Omit<PartProps<'td'>, 'children'> {
+  column: DataTableColumnValue
+  children?: ReactNode | ((props: { column: DataTableColumnValue }) => ReactNode)
+}
+
 export interface DataTablePerPageProps {
   children: (props: DataTablePerPageSlotProps) => ReactNode
 }

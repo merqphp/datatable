@@ -3,6 +3,7 @@ import type { ComponentProps } from 'react'
 import DataTableToolbar from './DataTableToolbar'
 import DataTableHeader from './DataTableHeader'
 import DataTableRow from './DataTableRow'
+import DataTableFooter from './DataTableFooter'
 import DataTableEmptyState from './DataTableEmptyState'
 import DataTablePagination from './DataTablePagination'
 
@@ -34,6 +35,7 @@ export default function DataTable<ResourceValue = unknown>({
                   <DataTableRow key={row.key} row={row} />
                 ))}
               </tbody>
+              <DataTableFooter />
             </table>
           </div>
           <DataTableEmptyState />

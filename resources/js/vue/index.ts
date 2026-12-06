@@ -10,6 +10,8 @@ export { default as DataTablePerPage } from './DataTablePerPage.vue'
 export {
   DataTableCell,
   DataTableHeading,
+  DataTableFooter,
+  DataTableFooterCell,
   DataTableSorting,
   DataTableSearchInput,
   DataTableClearFilterButton,

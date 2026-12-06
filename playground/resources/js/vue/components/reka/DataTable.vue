@@ -7,6 +7,7 @@
         <tbody>
           <DataTableRow v-for="row in rows" :key="row.key" :row="row" />
         </tbody>
+        <DataTableFooter />
       </table>
     </div>
     <DataTableEmptyState />
@@ -19,6 +20,7 @@ import { DataTableRoot, type DataTableValue } from '@merq/datatable/vue/reka'
 import DataTableToolbar from './DataTableToolbar.vue'
 import DataTableHeader from './DataTableHeader.vue'
 import DataTableRow from './DataTableRow.vue'
+import DataTableFooter from './DataTableFooter.vue'
 import DataTableEmptyState from './DataTableEmptyState.vue'
 import DataTablePagination from './DataTablePagination.vue'
 

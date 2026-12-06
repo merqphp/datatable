@@ -9,6 +9,7 @@ import type {
 
 export const tableElements = {
   heading: 'th',
+  footer: 'tfoot',
   row: 'tr',
   cell: 'td',
   pagination: 'nav',
@@ -26,6 +27,7 @@ export const tablePrimitive = definePrimitive({
   api: () => ({}),
   slots: (slot) => ({
     heading: slot({ attrs: () => ({ scope: 'col' }) }),
+    footer: slot({}),
     row: slot({}),
     cell: slot({}),
     pagination: slot({}),

@@ -20,10 +20,11 @@ class UserTable extends Table
     public function columns(): array
     {
         return [
-            Text::make('Name')->name('name')->sortable(),
+            Text::make('Name')->name('name')->sortable()->summarize(fn () => 'Total projects'),
             Email::make('Email')->name('email')->sortable(),
             Text::make('Team')->name('team')->sortable(),
-            Text::make('Projects')->name('projects')->sortable(),
+            Text::make('Projects')->name('projects')->sortable()
+                ->summarize(fn (Builder|Collection $users) => $users->sum('projects'), all: true),
             Text::make('Joined', function ($user) {
                 $joined = data_get($user, 'created_at');
 

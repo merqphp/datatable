@@ -60,6 +60,7 @@ export function DataTableRoot<ResourceValue = unknown>({
       value={{
         controls,
         pagination,
+        footerColumns: columns.some((column) => column.summary) ? columns : [],
         visit: filter.visit,
         setPerPage,
         getCells: (key) =>

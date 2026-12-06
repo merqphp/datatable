@@ -2,6 +2,7 @@ export * from '../shared'
 
 export { DataTableRoot } from './DataTableRoot'
 export { DataTableSorting } from './DataTableSorting'
+export { DataTableFooter, DataTableFooterCell } from './DataTableFooter'
 export { DataTableHeading } from './DataTableHeading'
 export { DataTableRow } from './DataTableRow'
 export { DataTableCell } from './DataTableCell'
@@ -21,6 +22,8 @@ export { DataTablePerPage } from './DataTablePerPage'
 export type {
   DataTableRootProps,
   DataTableHeadingProps,
+  DataTableFooterProps,
+  DataTableFooterCellProps,
   DataTableSortingProps,
   DataTableRowProps,
   DataTableCellProps,

@@ -74,7 +74,7 @@ createApp({ render: () => h(App, props) })
 
 ## Table layout
 
-This example uses local components for the toolbar, header, rows, empty states and pagination footer so you can see each part on its own. You can also place their contents directly inside `DataTableRoot` or group them differently to fit your application. For the toolbar example, see [Search and filters](./search-and-filters.md#search-and-filter-toolbar).
+This example uses local components for the toolbar, header, rows, column summaries, empty states and pagination controls so you can see each part on its own. You can also place their contents directly inside `DataTableRoot` or group them differently to fit your application. For the toolbar example, see [Search and filters](./search-and-filters.md#search-and-filter-toolbar).
 
 ::: code-group
 
@@ -84,6 +84,7 @@ import { DataTableRoot, type DataTableValue } from '@merq/datatable/react'
 import DataTableToolbar from './DataTableToolbar'
 import DataTableHeader from './DataTableHeader'
 import DataTableRow from './DataTableRow'
+import DataTableFooter from './DataTableFooter'
 import DataTableEmptyState from './DataTableEmptyState'
 import DataTablePagination from './DataTablePagination'
 
@@ -100,6 +101,7 @@ export default function DataTable({ table }: { table: DataTableValue }) {
                 <DataTableRow key={row.key} row={row} />
               ))}
             </tbody>
+            <DataTableFooter />
           </table>
           <DataTableEmptyState />
           <DataTablePagination />
@@ -119,6 +121,7 @@ export default function DataTable({ table }: { table: DataTableValue }) {
       <tbody>
         <DataTableRow v-for="row in rows" :key="row.key" :row="row" />
       </tbody>
+      <DataTableFooter />
     </table>
     <DataTableEmptyState />
     <DataTablePagination />
@@ -131,6 +134,7 @@ import { DataTableRoot, type DataTableValue } from '@merq/datatable/vue'
 import DataTableToolbar from './DataTableToolbar.vue'
 import DataTableHeader from './DataTableHeader.vue'
 import DataTableRow from './DataTableRow.vue'
+import DataTableFooter from './DataTableFooter.vue'
 import DataTableEmptyState from './DataTableEmptyState.vue'
 import DataTablePagination from './DataTablePagination.vue'
 
@@ -147,6 +151,7 @@ defineProps<{ table: DataTableValue }>()
       <tbody>
         <DataTableRow v-for="row in rows" :key="row.key" :row="row" />
       </tbody>
+      <DataTableFooter />
     </table>
     <DataTableEmptyState />
     <DataTablePagination />
@@ -159,6 +164,7 @@ import { DataTableRoot, type DataTableValue } from '@merq/datatable/vue/reka'
 import DataTableToolbar from './DataTableToolbar.vue'
 import DataTableHeader from './DataTableHeader.vue'
 import DataTableRow from './DataTableRow.vue'
+import DataTableFooter from './DataTableFooter.vue'
 import DataTableEmptyState from './DataTableEmptyState.vue'
 import DataTablePagination from './DataTablePagination.vue'
 
@@ -374,6 +380,27 @@ import DataTableCell from './DataTableCell.vue'
 defineProps<{ row: DataTableRowValue }>()
 </script>
 ```
+
+:::
+
+## Column summaries
+
+Call `summarize()` on the columns you want to include in the table footer. By default, the callback receives the rows on the current page. Use `all: true` for a total across all pages that follows the active search and filters.
+
+```php
+Text::make('Name')->summarize(fn () => 'Total projects'),
+Text::make('Projects')->summarize(fn ($source) => $source->sum('projects'), all: true),
+```
+
+For a subtotal of the visible projects, use `->summarize(fn ($page) => $page->sum('projects'))`. Both versions use the column’s registered cell renderer. Place the footer inside the table after the body. It appears when there are rows and at least one column has a summary.
+
+::: code-group
+
+<<< ../playground/resources/js/react/components/datatable/DataTableFooter.tsx [React]
+
+<<< ../playground/resources/js/vue/components/datatable/DataTableFooter.vue [Vue]
+
+<<< ../playground/resources/js/vue/components/reka/DataTableFooter.vue [Vue + Reka UI]
 
 :::
 

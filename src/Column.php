@@ -15,6 +15,10 @@ abstract class Column
 
     protected string|Closure|null $sortUsing = null;
 
+    protected ?Closure $summary = null;
+
+    protected bool $summarizeAll = false;
+
     public function __construct(
         protected string $title,
         protected string|Closure|null $attribute = null,
@@ -71,12 +75,24 @@ abstract class Column
     }
 
     /**
+     * Define a footer value using the current page's collection. With all: true, the callback
+     * receives the filtered Eloquent builder or collection before pagination. Pass null to remove it.
+     */
+    public function summarize(?Closure $using, bool $all = false): static
+    {
+        $this->summary = $using;
+        $this->summarizeAll = $all;
+
+        return $this;
+    }
+
+    /**
      * Return the key used to register this cell renderer in the frontend.
      */
     abstract public function component(): string;
 
     /**
-     * Return the props passed to the registered cell renderer.
+     * Return props for the registered cell renderer. Footer summaries have no row resource.
      */
     abstract public function toView(mixed $value, mixed $resource): array;
 
@@ -107,10 +123,24 @@ abstract class Column
 
     public function renderCell(string $id, mixed $resource): array
     {
+        return $this->cellValue($id, $this->resolveValue($resource), $resource);
+    }
+
+    public function renderSummary(string $id, SourceResult $result): ?array
+    {
+        if ($this->summary === null || $result->items->isEmpty()) {
+            return null;
+        }
+
+        return $this->cellValue($id, $result->summarize($this->summary, $this->summarizeAll), null);
+    }
+
+    protected function cellValue(string $id, mixed $value, mixed $resource): array
+    {
         return [
             'column' => $id,
             'component' => $this->component(),
-            'props' => (object) $this->toView($this->resolveValue($resource), $resource),
+            'props' => (object) $this->toView($value, $resource),
         ];
     }
 }

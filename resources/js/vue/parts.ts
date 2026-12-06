@@ -4,6 +4,7 @@ import { usePart, type PartSlots } from '@ui-sdk/vue/primitive'
 import { computed, defineComponent, h, useId, type SlotsType, type VNode } from 'vue'
 import { tableElements, tablePrimitive } from '../shared/primitive'
 import type {
+  DataTableColumnValue,
   DataTablePaginationButtonSlotProps,
   DataTablePaginationSlotProps,
   DataTableSortingSlotProps,
@@ -81,6 +82,38 @@ export const DataTableCell = defineComponent(
     props: ['cell'],
     inheritAttrs: false,
     slots: Object as TableSlots<DataTableCellProps>,
+  },
+)
+
+export const DataTableFooter = defineComponent(
+  (_, { slots }) => {
+    const { footerColumns } = useDataTableContext()
+    const render = usePart(tablePrimitive, 'footer', undefined, undefined, {
+      tag: tableElements.footer,
+      children: () => slots.default?.({ columns: footerColumns.value }),
+    })
+    return () => (footerColumns.value.length ? render() : null)
+  },
+  {
+    name: 'DataTableFooter',
+    inheritAttrs: false,
+    slots: Object as TableSlots<{ columns: DataTableColumnValue[] }>,
+  },
+)
+
+export const DataTableFooterCell = defineComponent(
+  (props: { column: DataTableColumnValue }, { slots }) =>
+    usePart(tablePrimitive, 'cell', undefined, undefined, {
+      tag: tableElements.cell,
+      children: () =>
+        slots.default?.({ column: props.column }) ??
+        (props.column.summary && h(DataTableCellContent, { cell: props.column.summary })),
+    }),
+  {
+    name: 'DataTableFooterCell',
+    props: ['column'],
+    inheritAttrs: false,
+    slots: Object as TableSlots<{ column: DataTableColumnValue }>,
   },
 )
 
