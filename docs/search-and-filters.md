@@ -53,6 +53,18 @@ Open a number or date filter and choose a comparison.
 
 **Between** includes both endpoints. **Not between** matches values strictly outside them. You can also enter just one endpoint. Dates compare whole calendar days. For example, **After July 20** starts on July 21, while **On or after July 20** includes all of July 20.
 
+## Default constraint for an empty filter
+
+Use `fallback()` when clearing a filter should return readers to a narrower starting view. This order table initially shows open orders. Selecting a status replaces the default constraint, and clearing the picker restores it.
+
+```php
+Select::make('Status', 'status')
+    ->options(['open' => 'Open', 'paid' => 'Paid', 'cancelled' => 'Cancelled'])
+    ->fallback(fn ($orders) => $orders->where('status', 'open'));
+```
+
+The picker stays empty while the fallback is in effect. Hidden and excluded filters skip their fallback. Summaries and **Select all** follow the same constraint as the displayed rows.
+
 ## Dependent filters and columns
 
 An order table can offer a payment-date filter and column once the reader selects **Paid**. Give both definitions the same condition.

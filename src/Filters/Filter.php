@@ -25,6 +25,11 @@ abstract class Filter
     protected ?Closure $using = null;
 
     /**
+     * @var Closure|null Constraint applied when this visible filter has no valid selection.
+     */
+    protected ?Closure $fallback = null;
+
+    /**
      * Create a filter named after its source attribute.
      */
     public function __construct(
@@ -69,6 +74,22 @@ abstract class Filter
         $this->using = $using;
 
         return $this;
+    }
+
+    /**
+     * Constrain the source while the filter is empty. The widget remains clear.
+     * Return a collection or modify the Eloquent or Scout builder in place.
+     */
+    public function fallback(?Closure $using): static
+    {
+        $this->fallback = $using;
+
+        return $this;
+    }
+
+    public function getFallback(): ?Closure
+    {
+        return $this->fallback;
     }
 
     abstract public function component(): string;

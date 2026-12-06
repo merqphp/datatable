@@ -39,6 +39,16 @@ class Table implements ProvidesInertiaProperty
     protected ?Closure $resourceMapper = null;
 
     /**
+     * @var (Closure(Collection): void)|null Enrich the retrieved page before presentation.
+     */
+    protected ?Closure $afterRetrieved = null;
+
+    /**
+     * @var (Closure(mixed): ?string)|null Semantic highlight for each row.
+     */
+    protected ?Closure $highlight = null;
+
+    /**
      * Attribute or callback supplying a stable row identity in place of the model or collection key.
      */
     protected string|Closure|null $rowKey = null;
@@ -138,9 +148,14 @@ class Table implements ProvidesInertiaProperty
     protected bool $withoutColumns = false;
 
     /**
-     * Sortable column ID used when the request supplies no valid sort.
+     * Sortable column ID or source ordering callback used when no column sort is active.
      */
-    protected ?string $defaultSortColumn = null;
+    protected string|Closure|null $defaultSort = null;
+
+    /**
+     * Suppress both interactive and default ordering on this table instance.
+     */
+    protected bool $sortingDisabled = false;
 
     /**
      * @var 'asc'|'desc'
@@ -148,16 +163,27 @@ class Table implements ProvidesInertiaProperty
     protected string $defaultSortDirection = 'asc';
 
     /**
-     * Set the column order used on initial load and when the user clears sorting.
+     * Order by a visible column or provide a source callback independent of any column.
+     * Return the sorted collection or modify the builder. Pass null to restore the source order.
      */
-    public function defaultSort(string $column, string $direction = 'asc'): static
+    public function defaultSort(string|Closure|null $column, string $direction = 'asc'): static
     {
         if (! in_array($direction, ['asc', 'desc'], true)) {
             throw new InvalidArgumentException('The default sort direction must be asc or desc.');
         }
 
-        $this->defaultSortColumn = $column;
+        $this->defaultSort = $column;
         $this->defaultSortDirection = $direction;
+
+        return $this;
+    }
+
+    /**
+     * Ignore sorting query parameters and keep the original source order while disabled.
+     */
+    public function withoutSorting(bool $without = true): static
+    {
+        $this->sortingDisabled = $without;
 
         return $this;
     }
@@ -169,8 +195,16 @@ class Table implements ProvidesInertiaProperty
      */
     protected function resolveSort(Request $request, Collection $columns): array
     {
-        if ($this->defaultSortColumn !== null && $this->getColumn($this->defaultSortColumn)?->getSortUsing() === null) {
-            throw new LogicException('The default sort column must exist and be sortable.');
+        if ($this->sortingDisabled) {
+            return [null, $this->defaultSortDirection];
+        }
+
+        $defaultId = is_string($this->defaultSort) ? $this->defaultSort : null;
+        if ($defaultId !== null) {
+            $column = $this->getColumn($defaultId);
+            if ($column === null || (! $column->isSortingDisabled() && $column->getSortUsing() === null)) {
+                throw new LogicException('The default sort column must exist and be sortable.');
+            }
         }
 
         $query = $request->query();
@@ -182,7 +216,7 @@ class Table implements ProvidesInertiaProperty
             return [$id, $direction];
         }
 
-        return [$columns->get($this->defaultSortColumn) ? $this->defaultSortColumn : null, $this->defaultSortDirection];
+        return [$columns->get($defaultId)?->getSortUsing() !== null ? $defaultId : null, $this->defaultSortDirection];
     }
 
     /**
@@ -349,6 +383,31 @@ class Table implements ProvidesInertiaProperty
         return $this->source;
     }
 
+    /**
+     * Enrich the current page in place, before rendering cells, resources and page summaries.
+     * Keep row identities and membership intact. The callback also runs for unpaginated results.
+     *
+     * @param  (Closure(Collection): void)|null  $using
+     */
+    public function afterRetrieved(?Closure $using): static
+    {
+        $this->afterRetrieved = $using;
+
+        return $this;
+    }
+
+    /**
+     * Supply a semantic highlight name, or null for a row with no highlight.
+     *
+     * @param  (Closure(mixed): ?string)|null  $using
+     */
+    public function highlight(?Closure $using): static
+    {
+        $this->highlight = $using;
+
+        return $this;
+    }
+
     public function getResult(?Request $request = null): SourceResult
     {
         return $this->resolveTable($request ?? request())[0];
@@ -366,6 +425,10 @@ class Table implements ProvidesInertiaProperty
 
         $result = $this->readPage($source, $request)->withSource($source);
 
+        if ($this->afterRetrieved !== null) {
+            ($this->afterRetrieved)($result->items);
+        }
+
         return [$result, $filters, $columns, $id, $direction];
     }
 
@@ -382,11 +445,15 @@ class Table implements ProvidesInertiaProperty
         $source = $this->filteredSource($filters);
 
         [$id, $direction] = $this->resolveSort($request, $columns);
-        if ($id !== null) {
+        $order = $id !== null ? $columns->get($id)->getSortUsing() : null;
+        if ($order === null && ! $this->sortingDisabled && $this->defaultSort instanceof Closure) {
+            $order = $this->defaultSort;
+        }
+        if ($order !== null) {
             if (! $source instanceof Sortable) {
                 throw new LogicException('The table source must implement Sortable to apply sorting.');
             }
-            $source = $source->sorted($columns->get($id)->getSortUsing(), $direction);
+            $source = $source->sorted($order, $direction);
         }
 
         return [$source, $columns, $id, $direction];
@@ -396,14 +463,17 @@ class Table implements ProvidesInertiaProperty
     {
         $source = $this->getSource();
         foreach ($filters->visible() as $name => $filter) {
-            if (! $filters->isApplied($name)) {
+            $constraint = $filters->isApplied($name)
+                ? fn ($items) => $filter->apply($items, $filters->value($name))
+                : ($filter instanceof Filter ? $filter->getFallback() : null);
+            if ($constraint === null) {
                 continue;
             }
 
             if (! $source instanceof Filterable) {
                 throw new LogicException('The table source must implement Filterable to apply search or filters.');
             }
-            $source = $source->filtered(fn ($items) => $filter->apply($items, $filters->value($name)));
+            $source = $source->filtered(fn ($items) => $constraint($items) ?? $items);
         }
 
         return $source;
@@ -687,6 +757,8 @@ class Table implements ProvidesInertiaProperty
         foreach ($filters->visible() as $name => $filter) {
             if ($filters->isApplied($name)) {
                 $constraints[$name] = $filters->value($name);
+            } elseif ($filter instanceof Filter && $filter->getFallback() !== null) {
+                $constraints[$name] = null;
             }
         }
 
@@ -788,6 +860,9 @@ class Table implements ProvidesInertiaProperty
             }
 
             $row = $this->renderRow($resource, $id, $columns);
+            if ($this->highlight !== null && ($highlight = ($this->highlight)($resource)) !== null) {
+                $row['highlight'] = $highlight;
+            }
             if ($this->resourceMapper !== null) {
                 $mapped = ($this->resourceMapper)($resource);
                 $row['resource'] = $mapped instanceof JsonResource ? $mapped->resolve($request) : $mapped;
@@ -877,7 +952,7 @@ class Table implements ProvidesInertiaProperty
         foreach ($filters->visible() as $name => $filter) {
             $field = $this->qualifyQueryField($name);
             $value = $filters->value($name);
-            $hasConstraints = $hasConstraints || $filters->isApplied($name);
+            $hasConstraints = $hasConstraints || $filters->isApplied($name) || ($filter instanceof Filter && $filter->getFallback() !== null);
             if ($filter instanceof Search) {
                 $controls['search'] = ['field' => $field, 'value' => $value];
             } else {
@@ -898,12 +973,12 @@ class Table implements ProvidesInertiaProperty
             'columns' => $columns
                 ->map(function (Column $column, int|string $id) use ($sortColumn, $direction, $result): array {
                     $header = $column->renderHeader((string) $id);
-                    if ($column->getSortUsing() !== null) {
+                    if (! $this->sortingDisabled && $column->getSortUsing() !== null) {
                         $header['sorting'] = [
                             'columnField' => $this->qualifyQueryField('sort_by'),
                             'directionField' => $this->qualifyQueryField('sort_direction'),
                             'direction' => $sortColumn === (string) $id ? $direction : null,
-                            'defaultDirection' => $this->defaultSortColumn === (string) $id ? $this->defaultSortDirection : null,
+                            'defaultDirection' => $this->defaultSort === (string) $id ? $this->defaultSortDirection : null,
                         ];
                     }
 

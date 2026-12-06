@@ -72,6 +72,17 @@ createApp({ render: () => h(App, props) })
 
 :::
 
+### Link a cell
+
+Call `link()` on any column to make its rendered content navigable. A callback receives the row and the resolved cell value. Return `null` to leave a particular cell as plain content.
+
+```php
+Text::make('Reference')->link(fn ($order) => route('orders.show', $order)),
+Text::make('Tracking')->link(fn ($order) => $order->tracking_url, external: true),
+```
+
+Internal links use Inertia. Use `external: true` for a regular browser link. Footer summaries keep their own content. When linking a column, let its renderer supply the label or other non-interactive content.
+
 ## Table layout
 
 This example uses local components for the toolbar, header, rows, column summaries, empty states and pagination controls so you can see each part on its own. You can also place their contents directly inside `DataTableRoot` or group them differently to fit your application. See [Search and filters](./search-and-filters.md#search-and-filter-toolbar) for toolbar controls and [Row resources and selection](./row-selection.md) for the selection column.
@@ -208,6 +219,10 @@ public function columns(): array
 
 To start with the newest records, use `->defaultSort('joined', 'desc')` when building this table. The name refers to the column defined with `->name('joined')`. For a custom ordering rule, `sortable()` also accepts a callback that receives the source and direction. An Eloquent callback can return `$query->orderBy('last_name', $direction)->orderBy('id')`. A collection callback returns the ordered collection.
 
+A default order can also be independent of the visible columns. For example, an Eloquent table can use `$table->defaultSort(fn ($orders) => $orders->orderByDesc('priority')->orderBy('id'))`. Readers can override it by sorting a heading. Clearing that sort restores the callback’s order.
+
+To reuse a table in a view with fixed ordering, call `$table->withoutSorting()`. To disable a single heading, use `$table->getColumn('joined')->withoutSorting()`. Passing `false` restores its configured sorting. A disabled sort is also ignored when it appears in a bookmarked URL.
+
 In your local heading, place `DataTableSorting` inside `DataTableHeading`. It provides a button for sortable columns and displays the title as plain text for the others. A heading cycles through ascending, descending and the initial order. A column with a default direction switches directly between its two orders. Changing the sort keeps the search and filters and returns to the first page.
 
 ::: code-group
@@ -284,6 +299,12 @@ defineProps<{ column: DataTableColumnValue }>()
 ## Body and rows
 
 The body presents the records. Each row keeps the details of one record together, while the column layout makes the same detail easy to compare across records.
+
+Use `highlight()` to mark rows that need attention. The row primitive exposes the returned name through `data-highlight`. Choose its appearance in your application, for example with `data-[highlight=overdue]:bg-amber-50`.
+
+```php
+$table->highlight(fn ($order) => $order->isOverdue() ? 'overdue' : null);
+```
 
 ::: code-group
 

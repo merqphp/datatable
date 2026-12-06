@@ -23,8 +23,13 @@ class UserTable extends Table
     {
         return [
             Text::make('Name')->name('name')->sortable()->summarize(fn () => 'Total projects'),
-            Email::make('Email')->name('email')->sortable(),
-            Text::make('Team')->name('team')->sortable(),
+            Email::make('Email')->name('email')->sortable()
+                ->link(fn ($user, $email) => 'mailto:'.$email, external: true),
+            Text::make('Team')->name('team')->sortable()->link(fn ($user, $team) => request()->fullUrlWithQuery([
+                $this->qualifyQueryField('team') => [$team],
+                $this->qualifyQueryField('page') => null,
+                $this->qualifyQueryField('cursor') => null,
+            ])),
             Text::make('Projects')->name('projects')->sortable()
                 ->summarize(fn (Builder|Collection $users) => $users->sum('projects'), all: true),
             Text::make('Joined', function ($user) {

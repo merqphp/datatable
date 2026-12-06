@@ -4,7 +4,7 @@
 
 <script setup lang="ts" generic="ResourceValue = unknown">
 import { usePart } from '@ui-sdk/vue/primitive'
-import type { VNode } from 'vue'
+import { useAttrs, type VNode } from 'vue'
 import { tableElements, tablePrimitive } from '../shared/primitive'
 import { useDataTableContext } from './context'
 import type { DataTableRenderScope, DataTableRowProps, DataTableRowSlotProps } from './types'
@@ -16,8 +16,15 @@ const slots = defineSlots<{
   render?: (scope: DataTableRenderScope) => VNode[]
 }>()
 const table = useDataTableContext()
-const RenderRow = usePart(tablePrimitive, 'row', undefined, undefined, {
-  tag: tableElements.row,
-  children: () => slots.default?.({ row: props.row, cells: table.getCells(props.row.key) }),
-})
+const attrs = useAttrs()
+const RenderRow = usePart(
+  tablePrimitive,
+  'row',
+  undefined,
+  () => ({ 'data-highlight': props.row.highlight, ...attrs }),
+  {
+    tag: tableElements.row,
+    children: () => slots.default?.({ row: props.row, cells: table.getCells(props.row.key) }),
+  },
+)
 </script>

@@ -27,6 +27,7 @@ class UsersController extends Controller
             'users' => UserTable::make($users)
                 ->selectionScope('users:'.$source)
                 ->keyBy('id')
+                ->highlight(fn ($user) => data_get($user, 'active') ? null : 'inactive')
                 ->mapResource(fn ($user) => ['id' => data_get($user, 'id'), 'name' => data_get($user, 'name')])
                 ->selectable(fn ($user) => (bool) data_get($user, 'active'))
                 ->searchable(['name', 'email', 'team'])

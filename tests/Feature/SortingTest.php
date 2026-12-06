@@ -4,6 +4,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Schema;
+use Inertia\PropertyContext;
 use Merq\DataTable\Columns\Text;
 use Merq\DataTable\Table;
 use Merq\DataTable\Tests\Fixtures\Models\Customer;
@@ -53,4 +54,29 @@ it('accepts a custom source order and preserves collection row keys', function (
             fn (Collection $rows, string $direction) => $rows->sortBy(fn ($row) => strlen($row['name']), SORT_REGULAR, $direction === 'desc'),
         ))->defaultSort('size');
     expect($table->getItems()->keys()->all())->toBe(['short', 'long']);
+});
+
+it('overrides or suspends ordering on an existing table without losing its definitions', function () {
+    $table = Table::make([['id' => 2], ['id' => 3], ['id' => 1]])
+        ->column(Text::make('ID', 'id')->name('id')->sortable())
+        ->defaultSort(fn (Collection $rows) => $rows->sortByDesc('id'))->keyBy('id');
+    $render = fn ($query = '') => $table->toInertiaProperty(new PropertyContext('table', [], Request::create('/'.$query)));
+    $query = '?sort_by=id&sort_direction=asc';
+
+    expect(array_column($render()['rows'], 'key'))->toBe([3, 2, 1])
+        ->and(array_column($render($query)['rows'], 'key'))->toBe([1, 2, 3])
+        ->and($render()['columns'][0]['sorting']['direction'])->toBeNull();
+
+    $table->withoutSorting();
+    expect(array_column($render($query)['rows'], 'key'))->toBe([2, 3, 1])
+        ->and($render()['columns'][0])->not->toHaveKey('sorting');
+
+    $table->withoutSorting(false)->defaultSort('id', 'desc');
+    $table->getColumn('id')->withoutSorting();
+    expect(array_column($render($query)['rows'], 'key'))->toBe([2, 3, 1])
+        ->and($render()['columns'][0])->not->toHaveKey('sorting');
+
+    $table->getColumn('id')->withoutSorting(false);
+    expect(array_column($render()['rows'], 'key'))->toBe([3, 2, 1])
+        ->and($render()['columns'][0]['sorting']['direction'])->toBe('desc');
 });

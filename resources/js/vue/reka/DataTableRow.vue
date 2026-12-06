@@ -1,5 +1,5 @@
 <template>
-  <Primitive :ref="forwardRef" :as="as" :as-child="asChild">
+  <Primitive :ref="forwardRef" :as="as" :as-child="asChild" :data-highlight="row.highlight">
     <slot :row="row" :cells="cells" />
   </Primitive>
 </template>

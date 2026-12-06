@@ -11,7 +11,7 @@ export function DataTableRow<ResourceValue = unknown>({
   const table = useDataTableContext()
 
   return (
-    <parts.Row {...props} render={render}>
+    <parts.Row data-highlight={row.highlight} {...props} render={render}>
       {typeof children === 'function'
         ? children({ row, cells: table.getCells(row.key) })
         : children}

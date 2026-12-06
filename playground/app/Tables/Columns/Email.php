@@ -13,9 +13,6 @@ class Email extends Column
 
     public function toView(mixed $value, mixed $resource): array
     {
-        return [
-            'label' => $value,
-            'href' => 'mailto:'.$value,
-        ];
+        return ['label' => $value];
     }
 }

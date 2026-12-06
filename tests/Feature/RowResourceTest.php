@@ -64,3 +64,45 @@ it('resolves Laravel JSON resources with the table request', function () {
 
     expect($view['rows'][0]['resource'])->toBe(['id' => 17, 'locale' => 'sk']);
 });
+
+it('enriches the retrieved page before resolving its cells, highlights, links and resource', function () {
+    $pages = [];
+    $table = Table::make([['id' => 1], ['id' => 2], ['id' => 3]])->keyBy('id')->perPageOptions([2])
+        ->afterRetrieved(function ($items) use (&$pages) {
+            $pages[] = $items->pluck('id')->all();
+            $items->transform(fn ($row) => $row + ['label' => 'Item '.$row['id']]);
+        })
+        ->column(Text::make('Label')->link(fn ($row, $value) => $value === 'Item 3' ? '/items/'.$row['id'] : null)
+            ->summarize(fn ($items) => $items->first()['label']))
+        ->highlight(fn ($row) => $row['label'] === 'Item 3' ? 'review' : null)
+        ->mapResource(fn ($row) => $row['label']);
+    $render = fn ($page) => $table->toInertiaProperty(new PropertyContext('table', [], Request::create('/?page='.$page)));
+
+    $last = $render(2);
+    $first = $render(1);
+    expect($pages)->toBe([[3], [1, 2]])
+        ->and($last['rows'][0]['resource'])->toBe('Item 3')
+        ->and($last['rows'][0]['highlight'])->toBe('review')
+        ->and($last['rows'][0]['cells'][0]['link'])->toBe(['href' => '/items/3', 'external' => false])
+        ->and($last['columns'][0]['summary']['props']->value)->toBe('Item 3')
+        ->and($last['columns'][0]['summary'])->not->toHaveKey('link')
+        ->and($first['rows'][0])->not->toHaveKey('highlight')
+        ->and($first['rows'][0]['cells'][0])->not->toHaveKey('link')
+        ->and($table->getSource()->get()->items->first())->not->toHaveKey('label');
+});
+
+it('resolves constant and per-row destinations and skips unsupported link schemes', function () {
+    $column = Text::make('Name');
+    $cell = fn () => $column->renderCell('name', ['name' => 'Ada']);
+
+    $column->link('https://example.test/ada', external: true);
+    expect($cell()['link'])->toBe(['href' => 'https://example.test/ada', 'external' => true]);
+
+    $column->link('mailto:ada@example.test');
+    expect($cell()['link']['external'])->toBeTrue();
+
+    foreach ([null, '', 'javascript:alert(1)', "java\tscript:alert(1)", 'javascript://invalid:port'] as $url) {
+        $column->link($url);
+        expect($cell())->not->toHaveKey('link');
+    }
+});

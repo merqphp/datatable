@@ -25,6 +25,7 @@ export interface DataTableColumnValue {
 }
 
 export interface DataTableCellValue {
+  link?: { href: string; external: boolean }
   column: string
   component: string
   props: Record<string, unknown>
@@ -59,6 +60,7 @@ export interface DataTableRowValue<ResourceValue = unknown> {
   key: DataTableRowKey
   selectable?: boolean
   cells: DataTableCellValue[]
+  highlight?: string
   resource?: ResourceValue | null
 }
 

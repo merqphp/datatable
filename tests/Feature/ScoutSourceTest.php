@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use Inertia\PropertyContext;
@@ -143,4 +144,37 @@ it('resolves cross-page selections within the search, filters, source scope and 
         ->and(fn () => $resolve([...$all, 'keys' => []]))->toThrow(ValidationException::class)
         ->and(fn () => $resolve([...$all, 'except' => [null]]))->toThrow(ValidationException::class)
         ->and(fn () => $table->selectable(false)->selectedItems($all, $request))->toThrow(ValidationException::class);
+})->with(['eloquent', 'scout', 'collection']);
+
+it('uses an empty filter constraint for pages, totals and selected records', function (string $adapter) {
+    config(['scout.driver' => 'database']);
+    $source = match ($adapter) {
+        'scout' => SearchableCustomer::search(),
+        'eloquent' => SearchableCustomer::query(),
+        'collection' => SearchableCustomer::all(),
+    };
+    $filter = Boolean::make('Active', 'active')->fallback(fn ($rows) => $rows->where('team', 'B'));
+    $table = Table::make($source)->filter($filter)->selectable()->perPageOptions([1])
+        ->column(Text::make('Amount')->summarize(fn ($source) => $source->sum('amount'), all: true))
+        ->defaultSort(fn ($rows) => $rows instanceof Collection ? $rows->sortByDesc('id') : $rows->orderBy('id', 'desc'));
+    $render = fn ($query = '') => $table->toInertiaProperty(new PropertyContext('table', [], Request::create('/'.$query)));
+
+    $view = $render();
+    $selection = ['mode' => 'all', 'except' => [], 'scope' => $view['selectionScope']];
+    expect($view['rows'][0]['key'])->toBe(6)
+        ->and($view['filters'][0]['value'])->toBeNull()
+        ->and($view['pagination']['total'])->toBe(2)
+        ->and((int) $view['columns'][0]['summary']['props']->value)->toBe(25)
+        ->and($table->selectedItems($selection)->keys()->all())->toBe([6, 2])
+        ->and($render('?active=0')['rows'][0]['key'])->toBe(4)
+        ->and($render('?active=bogus')['pagination']['total'])->toBe(2);
+
+    $filter->displayWhen(false);
+    expect($render()['pagination']['total'])->toBe(6)
+        ->and(fn () => $table->selectedItems($selection))->toThrow(ValidationException::class);
+
+    $filter->displayWhen(true)->fallback(fn ($source) => $source->where('team', 'missing'));
+    expect($render()['emptyState'])->toBe('results');
+    $table->withoutFilter();
+    expect($render()['pagination']['total'])->toBe(6);
 })->with(['eloquent', 'scout', 'collection']);

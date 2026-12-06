@@ -27,7 +27,7 @@ it('renders shared backend data and refreshes it through Inertia', function (str
     $page = visit("/{$frontend}/users")
         ->assertSee('Ada Lovelace')
         ->assertSee('ada@example.com')
-        ->assertAttribute('tbody > tr > td > a', 'href', 'mailto:ada@example.com')
+        ->assertAttribute('tbody a[href^="mailto:"]', 'href', 'mailto:ada@example.com')
         ->assertDontSee('Grace Hopper');
 
     User::factory()->create([
@@ -40,7 +40,7 @@ it('renders shared backend data and refreshes it through Inertia', function (str
     $page->click('Reload users')
         ->assertSee('Ada Lovelace')
         ->assertSee('ada.lovelace@example.com')
-        ->assertAttribute('tbody tr:first-child a', 'href', 'mailto:ada.lovelace@example.com')
+        ->assertAttribute('tbody tr:first-child a[href^="mailto:"]', 'href', 'mailto:ada.lovelace@example.com')
         ->assertDontSee('ada@example.com')
         ->assertSee('Grace Hopper')
         ->assertSee('grace@example.com')
@@ -109,5 +109,22 @@ it('recovers from empty results and restores the scoped empty state from history
         ->click('Clear search and filters')
         ->assertSee('Ada')
         ->assertQueryStringMissing('users_search')
+        ->assertNoJavaScriptErrors();
+})->with('frontends');
+
+it('links a team through Inertia and exposes inactive rows to the application theme', function (string $frontend) {
+    User::factory()->create(['name' => 'Ada', 'team' => 'Design', 'active' => false]);
+    User::factory()->create(['name' => 'Ben', 'team' => 'Support', 'active' => true]);
+
+    $page = visit("/{$frontend}/users/eloquent?prefixed=1")
+        ->assertPresent('tr[data-highlight="inactive"]:has-text("Ada")')
+        ->assertMissing('tr[data-highlight]:has-text("Ben")');
+
+    $page->script('window.tableNavigationMarker = true');
+    $page->click('tbody a:text-is("Design")')
+        ->assertDontSee('Ben')
+        ->assertSee('Ada')
+        ->assertScript('window.tableNavigationMarker === true')
+        ->assertQueryStringHas('prefixed', '1')
         ->assertNoJavaScriptErrors();
 })->with('frontends');

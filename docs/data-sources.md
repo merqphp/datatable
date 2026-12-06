@@ -8,6 +8,17 @@ OrderTable::make(Order::search())->searchable();
 OrderTable::make($orders)->searchable(['reference', 'customer_name']);
 ```
 
+## Enrich a retrieved page
+
+Use `afterRetrieved()` when several rows need related data for display. On this Eloquent table, the callback loads customers for the current page before cell values, highlights, mapped resources and page summaries are evaluated.
+
+```php
+OrderTable::make(Order::query())
+    ->afterRetrieved(fn ($orders) => $orders->loadMissing('customer'));
+```
+
+The callback receives the page collection, or the full result when pagination is disabled. Enrich those rows in place and preserve their keys and order. Define constraints on the source or filters so totals and cross-page selection also respect them.
+
 ## Laravel Scout
 
 Install `laravel/scout:^11.0` in the application and add Scout’s `Searchable` trait to the model. The database driver lets you try search without running an external service. [Laravel Scout setup](https://laravel.com/docs/13.x/scout#installation)

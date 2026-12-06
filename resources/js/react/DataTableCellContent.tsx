@@ -1,3 +1,4 @@
+import { Link } from '@inertiajs/react'
 import { useContext } from 'react'
 import { resolveComponent } from '../shared/components'
 import { DataTableComponentsContext } from './components'
@@ -8,5 +9,9 @@ export function DataTableCellContent({ cell }: DataTableCellContentProps) {
 
   const Component = resolveComponent(components, cell.component)
 
-  return <Component {...cell.props} />
+  const content = <Component {...cell.props} />
+  if (!cell.link) return content
+
+  const Anchor = cell.link.external ? 'a' : Link
+  return <Anchor href={cell.link.href}>{content}</Anchor>
 }

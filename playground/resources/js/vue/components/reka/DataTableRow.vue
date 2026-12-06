@@ -1,5 +1,9 @@
 <template>
-  <Row :row="row" class="border-b border-gray-200" v-slot="{ cells }">
+  <Row
+    :row="row"
+    class="border-b border-gray-200 data-[highlight=inactive]:bg-slate-50 data-[highlight=inactive]:text-slate-600"
+    v-slot="{ cells }"
+  >
     <td v-if="selection.enabled" class="px-3">
       <DataTableSelectionCheckbox :row="row" class="selection-checkbox" />
     </td>

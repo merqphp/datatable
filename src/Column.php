@@ -24,6 +24,21 @@ abstract class Column
     protected string|Closure|null $sortUsing = null;
 
     /**
+     * Temporarily suppress the configured sort without discarding it.
+     */
+    protected bool $sortingDisabled = false;
+
+    /**
+     * @var string|(Closure(mixed, mixed): ?string)|null Destination resolved from the row and cell value.
+     */
+    protected string|Closure|null $link = null;
+
+    /**
+     * Use native browser navigation for this column's links.
+     */
+    protected bool $externalLink = false;
+
+    /**
      * Callback for the footer cell, evaluated when the result contains rows.
      */
     protected ?Closure $summary = null;
@@ -89,9 +104,38 @@ abstract class Column
         return $this;
     }
 
+    /**
+     * Disable or restore this column's configured ordering.
+     */
+    public function withoutSorting(bool $without = true): static
+    {
+        $this->sortingDisabled = $without;
+
+        return $this;
+    }
+
+    public function isSortingDisabled(): bool
+    {
+        return $this->sortingDisabled;
+    }
+
     public function getSortUsing(): string|Closure|null
     {
-        return $this->sortUsing;
+        return $this->sortingDisabled ? null : $this->sortUsing;
+    }
+
+    /**
+     * Link the rendered cell using Inertia or, with external: true, a native anchor.
+     * A callback receives the original row and resolved value. Return null to omit the link.
+     *
+     * @param  string|(Closure(mixed, mixed): ?string)|null  $url
+     */
+    public function link(string|Closure|null $url, bool $external = false): static
+    {
+        $this->link = $url;
+        $this->externalLink = $external;
+
+        return $this;
     }
 
     /**
@@ -143,7 +187,31 @@ abstract class Column
 
     public function renderCell(string $id, mixed $resource): array
     {
-        return $this->cellValue($id, $this->resolveValue($resource), $resource);
+        $value = $this->resolveValue($resource);
+        $cell = $this->cellValue($id, $value, $resource);
+        $link = $this->resolveLink($resource, $value);
+        if ($link !== null) {
+            $cell['link'] = $link;
+        }
+
+        return $cell;
+    }
+
+    protected function resolveLink(mixed $resource, mixed $value): ?array
+    {
+        $url = $this->link instanceof Closure ? ($this->link)($resource, $value) : $this->link;
+        $url = trim($url ?? '');
+        if ($url === '' || preg_match('/[[:cntrl:]]/', $url)) {
+            return null;
+        }
+
+        $scheme = parse_url($url, PHP_URL_SCHEME);
+        $scheme = is_string($scheme) ? strtolower($scheme) : $scheme;
+        if (! in_array($scheme, [null, 'http', 'https', 'mailto', 'tel'], true)) {
+            return null;
+        }
+
+        return ['href' => $url, 'external' => $this->externalLink || in_array($scheme, ['mailto', 'tel'], true)];
     }
 
     public function renderSummary(string $id, SourceResult $result): ?array
