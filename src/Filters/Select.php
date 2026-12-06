@@ -8,11 +8,23 @@ use Illuminate\Support\Collection;
 
 class Select extends Filter
 {
+    /**
+     * Selectable values mapped to display labels.
+     *
+     * @var array<int|string, string>
+     */
     protected array $options = [];
 
+    /**
+     * Whether the filter accepts multiple values.
+     */
     protected bool $multiple = false;
 
-    /** @param array<int|string, string> $options Values mapped to display labels. */
+    /**
+     * Set the available values and their display labels.
+     *
+     * @param  array<int|string, string>  $options
+     */
     public function options(array $options): static
     {
         $this->options = $options;
@@ -20,6 +32,9 @@ class Select extends Filter
         return $this;
     }
 
+    /**
+     * Allow more than one option to be selected.
+     */
     public function multiple(bool $multiple = true): static
     {
         $this->multiple = $multiple;
@@ -27,12 +42,17 @@ class Select extends Filter
         return $this;
     }
 
+    /**
+     * Identify the select filter component.
+     */
     public function component(): string
     {
         return 'DataTable::Filters/Select';
     }
 
-    /** Normalize URL values against the options declared by the application. */
+    /**
+     * Normalize URL values against the options defined by the application.
+     */
     public function resolve(mixed $input): string|array|null
     {
         $selection = [];
@@ -47,6 +67,9 @@ class Select extends Filter
             : (is_array($input) ? null : ($selection[0] ?? null));
     }
 
+    /**
+     * Keep records whose attribute matches a selected value.
+     */
     protected function constrain(Builder|Collection $source, string|array $value): Builder|Collection
     {
         $values = (array) $value;
@@ -68,6 +91,9 @@ class Select extends Filter
         });
     }
 
+    /**
+     * Include the choices and selection mode in the frontend filter definition.
+     */
     public function toView(string $field, string|array|null $value): array
     {
         $options = [];

@@ -1,6 +1,7 @@
 export * from '../../shared'
 
 export { default as DataTableRoot } from '../DataTableModel.vue'
+export { default as DataTableSorting } from './DataTableSorting.vue'
 export { default as DataTableHeading } from './DataTableHeading.vue'
 export { default as DataTableRow } from './DataTableRow.vue'
 export { default as DataTableCell } from './DataTableCell.vue'

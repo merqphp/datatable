@@ -1,5 +1,7 @@
 export type {
   SelectValue,
+  SortDirection,
+  DataTableSortingSlotProps,
   RangeValue,
   RangeOperator,
   DataTableRangeFilterControl,

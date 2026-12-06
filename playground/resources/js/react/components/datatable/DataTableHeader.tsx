@@ -5,7 +5,9 @@ export default function DataTableHeader({ columns }: { columns: DataTableColumnV
   return (
     <thead>
       <tr>
-        {columns.map((column) => <DataTableHeading key={column.id} column={column} />)}
+        {columns.map((column) => (
+          <DataTableHeading key={column.id} column={column} />
+        ))}
       </tr>
     </thead>
   )

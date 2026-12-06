@@ -1,5 +1,7 @@
+import { nextSort } from './sorting'
 import type { CancelToken, Router } from '@inertiajs/core'
 import type {
+  DataTableColumnValue,
   DataTableFilterControl,
   DataTableFiltersControl,
   DataTableRangeFilterControl,
@@ -12,43 +14,100 @@ import type {
 } from './types'
 
 export interface FilterOptions {
+  /**
+   * Current URL used for filter visits.
+   */
   url: string
+
+  /**
+   * Inertia properties to reload with the table.
+   */
   only?: string[]
+
+  /**
+   * Page parameters cleared when the table controls change.
+   */
   resetQuery: string[]
 }
 
 type Draft = Record<string, SelectValue | RangeValue>
+/**
+ * Shared snapshot used when there are no pending edits.
+ */
 const empty: Draft = {}
 
-/** Keep edits responsive and submit the latest values together through Inertia. */
+/**
+ * Keep edits responsive and submit the latest values together through Inertia.
+ */
 export function createFilter(router: Router, getOptions: () => FilterOptions) {
+  /**
+   * Query edits waiting for the server response.
+   */
   let draft = empty
+
+  /**
+   * Operator choices retained until the user enters an operand.
+   */
   let operators = new Map<string, RangeOperator>()
+
+  /**
+   * Latest filter state exposed to subscribers.
+   */
   let snapshot = { draft, operators }
+  /**
+   * Debounce timer for the next visit.
+   */
   let timer: ReturnType<typeof setTimeout> | undefined
+
+  /**
+   * Cancellation handle for the current Inertia visit.
+   */
   let cancelToken: CancelToken | undefined
+
+  /**
+   * Whether this controller initiated the visit.
+   */
   let submitting = false
+
+  /**
+   * Version used to ignore callbacks from a superseded visit.
+   */
   let generation = 0
+
+  /**
+   * Subscribers to local filter changes.
+   */
   const listeners = new Set<() => void>()
 
+  /**
+   * Publish changed draft values to the controls.
+   */
   function publish(value: Draft) {
     if (draft === value) return
     draft = value
     notify()
   }
 
+  /**
+   * Refresh the snapshot and notify subscribers.
+   */
   function notify() {
     snapshot = { draft, operators }
     listeners.forEach((listener) => listener())
   }
 
-  // An operator can be chosen before entering an operand, without starting a visit.
+  /**
+   * Keep the chosen operator while its operand is empty.
+   */
   function rememberOperator(field: string, operator: RangeOperator) {
     if (operators.get(field) === operator) return
     operators = new Map(operators).set(field, operator)
     notify()
   }
 
+  /**
+   * Discard operator choices held locally.
+   */
   function forgetOperators() {
     if (operators.size) {
       operators = new Map()
@@ -56,6 +115,9 @@ export function createFilter(router: Router, getOptions: () => FilterOptions) {
     }
   }
 
+  /**
+   * Cancel the scheduled or active visit.
+   */
   function cancel() {
     generation++
     clearTimeout(timer)
@@ -63,12 +125,18 @@ export function createFilter(router: Router, getOptions: () => FilterOptions) {
     cancelToken = undefined
   }
 
+  /**
+   * Discard unsent edits and local operator choices.
+   */
   function discard() {
     cancel()
     forgetOperators()
     publish(empty)
   }
 
+  /**
+   * Visit the destination with the latest query edits.
+   */
   function visit(url: string) {
     cancel()
     const version = generation
@@ -118,12 +186,18 @@ export function createFilter(router: Router, getOptions: () => FilterOptions) {
     }
   }
 
+  /**
+   * Merge the new values and schedule their submission.
+   */
   function update(data: Draft | ((current: Draft) => Draft), delay = 50) {
     cancel()
     publish({ ...draft, ...(typeof data === 'function' ? data(draft) : data) })
     timer = setTimeout(() => visit(getOptions().url), delay)
   }
 
+  /**
+   * Clear pending edits when navigation changes the page.
+   */
   function listen() {
     const off = router.on('before', () => {
       if (!submitting) discard()
@@ -136,6 +210,9 @@ export function createFilter(router: Router, getOptions: () => FilterOptions) {
     }
   }
 
+  /**
+   * Register a listener and return its unsubscribe function.
+   */
   function subscribe(listener: () => void) {
     listeners.add(listener)
     return () => {
@@ -157,10 +234,16 @@ export function createFilter(router: Router, getOptions: () => FilterOptions) {
 type FilterNavigation = ReturnType<typeof createFilter>
 type FilterSnapshot = ReturnType<FilterNavigation['snapshot']>
 
+/**
+ * Determine whether the comparison accepts two bounds.
+ */
 function isInterval(operator: RangeOperator) {
   return operator === 'between' || operator === 'notBetween'
 }
 
+/**
+ * Carry compatible bounds or operands into the new comparison.
+ */
 function changeRangeOperator(range: RangeValue, operator: RangeOperator): RangeValue {
   const previous = range.operator ?? 'between'
   if (isInterval(operator)) {
@@ -174,19 +257,31 @@ function changeRangeOperator(range: RangeValue, operator: RangeOperator): RangeV
   return { operator, value: range.value ?? bound }
 }
 
+/**
+ * Bind range inputs to the current query values.
+ */
 function rangeControl(
   { value, ...definition }: DataTableRangeFilterValue,
   { draft, operators }: FilterSnapshot,
   navigation: FilterNavigation,
 ): DataTableRangeFilterControl {
   const { field, inputType } = definition
+
+  /**
+   * Read the latest range from pending edits or the server value.
+   */
   function read(current: Draft) {
     const range = Object.hasOwn(current, field) ? current[field] : value
     return range && typeof range === 'object' && !Array.isArray(range) ? range : null
   }
   const modelValue = read(draft)
-  const operator = modelValue ? (modelValue.operator ?? 'between') : (operators.get(field) ?? 'between')
+  const operator = modelValue
+    ? (modelValue.operator ?? 'between')
+    : (operators.get(field) ?? 'between')
 
+  /**
+   * Choose the comparison and adapt any existing bounds.
+   */
   function setOperator(next: RangeOperator) {
     navigation.rememberOperator(field, next)
     if (modelValue && next !== operator) {
@@ -194,6 +289,9 @@ function rangeControl(
     }
   }
 
+  /**
+   * Bind one range operand or bound to its input.
+   */
   function input(bound: 'from' | 'to' | 'value'): DataTableRangeFilterControl['from'] {
     return {
       type: inputType,
@@ -232,6 +330,9 @@ function rangeControl(
   }
 }
 
+/**
+ * Build the controls for search, filters and column sorting.
+ */
 export function tableControls(
   table: DataTableValue,
   snapshot: FilterSnapshot,
@@ -280,11 +381,21 @@ export function tableControls(
       )
     },
   }
-  return { search, selection }
+  /**
+   * Update the sort fields together with any pending filter edits.
+   */
+  function toggleSort({ id, sorting }: DataTableColumnValue) {
+    if (sorting) update((current) => nextSort(id, sorting, current), 0)
+  }
+
+  return { search, selection, toggleSort }
 }
 
 export type TableControls = ReturnType<typeof tableControls>
 
+/**
+ * Submit the search input value when the event is accepted.
+ */
 export function updateSearchFromInput(event: Event, search: DataTableSearchControl | null) {
   if (!event.defaultPrevented && event.target instanceof HTMLInputElement) {
     search?.update(event.target.value)

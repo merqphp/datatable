@@ -1,3 +1,4 @@
+import { ariaSort } from '../shared/sorting'
 import { parts } from './parts'
 import type { DataTableHeadingProps } from './types'
 
@@ -6,7 +7,7 @@ import type { DataTableHeadingProps } from './types'
  */
 export function DataTableHeading({ column, children, render, ...props }: DataTableHeadingProps) {
   return (
-    <parts.Heading {...props} render={render}>
+    <parts.Heading aria-sort={ariaSort(column)} {...props} render={render}>
       {typeof children === 'function'
         ? children({ column })
         : children === undefined

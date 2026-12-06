@@ -24,7 +24,7 @@ export default function DataTableToolbar() {
           ))
         }
       </DataTableFilters>
-      <DataTableClearFilterButton className="filter-reset">
+      <DataTableClearFilterButton className="rounded px-2 py-1 text-sm text-slate-600 hover:bg-slate-50">
         Clear filters
       </DataTableClearFilterButton>
     </div>

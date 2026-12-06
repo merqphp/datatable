@@ -10,6 +10,9 @@ use Inertia\Response;
 
 class UsersController extends Controller
 {
+    /**
+     * Render the directory with the selected frontend and data source.
+     */
     public function __invoke(Request $request): Response
     {
         $query = User::query()->orderBy('id');

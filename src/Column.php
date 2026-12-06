@@ -5,6 +5,7 @@ namespace Merq\DataTable;
 use Closure;
 use Illuminate\Support\Str;
 use Illuminate\Support\Traits\Conditionable;
+use InvalidArgumentException;
 
 abstract class Column
 {
@@ -14,6 +15,11 @@ abstract class Column
      * Custom name identifying the column.
      */
     protected ?string $name = null;
+
+    /**
+     * Attribute or callback used to sort this column.
+     */
+    protected string|Closure|null $sortUsing = null;
 
     /**
      * Create a new column.
@@ -71,6 +77,32 @@ abstract class Column
     public function getName(): ?string
     {
         return $this->name;
+    }
+
+    /**
+     * Allow this column to order the source by an attribute or a custom callback.
+     */
+    public function sortable(string|Closure|null $using = null): static
+    {
+        /**
+         * Attribute used for sorting when no override is supplied.
+         */
+        $attribute = $this->getAttribute();
+        if ($using === null && $attribute instanceof Closure) {
+            throw new InvalidArgumentException('A computed column needs a sort attribute or callback.');
+        }
+
+        $this->sortUsing = $using ?? $attribute;
+
+        return $this;
+    }
+
+    /**
+     * Retrieve the sort attribute or callback, or null when sorting is disabled.
+     */
+    public function getSortUsing(): string|Closure|null
+    {
+        return $this->sortUsing;
     }
 
     /**

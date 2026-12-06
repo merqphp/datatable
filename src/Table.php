@@ -15,6 +15,7 @@ use LogicException;
 use Merq\DataTable\Contracts\Filterable;
 use Merq\DataTable\Contracts\Paginatable;
 use Merq\DataTable\Contracts\Source;
+use Merq\DataTable\Contracts\Sortable;
 use Merq\DataTable\Filters\Search;
 use Merq\DataTable\Filters\Filter;
 use Merq\DataTable\Sources\CollectionSource;
@@ -56,15 +57,88 @@ class Table implements ProvidesInertiaProperty
      */
     protected ?string $queryPrefix = null;
 
+    /**
+     * Search definition for this table.
+     */
     protected ?Search $search = null;
 
-    /** @var array<string, Filter>|null */
+    /**
+     * Filters indexed by name after the table definition is resolved.
+     *
+     * @var array<string, Filter>|null
+     */
     protected ?array $filterDefinitions = null;
 
-    /** @var list<Filter> */
+    /**
+     * Filters registered in addition to the table definition.
+     *
+     * @var list<Filter>
+     */
     protected array $additionalFilters = [];
 
-    /** @param list<string>|Closure $attributes */
+    /**
+     * Name of the column used when no valid sort is requested.
+     */
+    protected ?string $defaultSortColumn = null;
+
+    /**
+     * Direction used for the default sort column.
+     */
+    protected string $defaultSortDirection = 'asc';
+
+    /**
+     * Set the column order used on initial load and when the user clears sorting.
+     */
+    public function defaultSort(string $column, string $direction = 'asc'): static
+    {
+        if (! in_array($direction, ['asc', 'desc'], true)) {
+            throw new InvalidArgumentException('The default sort direction must be asc or desc.');
+        }
+
+        $this->defaultSortColumn = $column;
+        $this->defaultSortDirection = $direction;
+
+        return $this;
+    }
+
+    /**
+     * Resolve the requested sort column and direction, falling back to the table default.
+     *
+     * @return array{?string, string}
+     */
+    protected function resolveSort(Request $request): array
+    {
+        /**
+         * Column definitions used to validate the requested order.
+         */
+        $columns = $this->getColumns()->all();
+        if ($this->defaultSortColumn !== null && $columns->get($this->defaultSortColumn)?->getSortUsing() === null) {
+            throw new LogicException('The default sort column must exist and be sortable.');
+        }
+
+        $query = $request->query();
+
+        /**
+         * Requested column identifier before validation.
+         */
+        $id = $query[$this->qualifyQueryField('sort_by')] ?? null;
+
+        /**
+         * Requested direction before validation.
+         */
+        $direction = $query[$this->qualifyQueryField('sort_direction')] ?? null;
+        if (is_string($id) && $columns->get($id)?->getSortUsing() !== null && in_array($direction, ['asc', 'desc'], true)) {
+            return [$id, $direction];
+        }
+
+        return [$this->defaultSortColumn, $this->defaultSortDirection];
+    }
+
+    /**
+     * Search the given attributes or use a custom search callback.
+     *
+     * @param  list<string>|Closure  $attributes
+     */
     public function searchable(array|Closure $attributes): static
     {
         $this->search = $attributes === [] ? null : new Search($attributes);
@@ -72,12 +146,19 @@ class Table implements ProvidesInertiaProperty
         return $this;
     }
 
-    /** @return array<array-key, Filter|null> */
+    /**
+     * Define the filters available on this table.
+     *
+     * @return array<array-key, Filter|null>
+     */
     public function filters(): array
     {
         return [];
     }
 
+    /**
+     * Register a filter for this table instance.
+     */
     public function filter(Filter $filter): static
     {
         $this->additionalFilters[] = $filter;
@@ -86,6 +167,9 @@ class Table implements ProvidesInertiaProperty
         return $this;
     }
 
+    /**
+     * Register the supplied filters in order.
+     */
     public function withFilters(iterable $filters): static
     {
         foreach ($filters as $filter) {
@@ -97,7 +181,11 @@ class Table implements ProvidesInertiaProperty
         return $this;
     }
 
-    /** @return array<string, Filter> */
+    /**
+     * Retrieve the configured filters by name.
+     *
+     * @return array<string, Filter>
+     */
     protected function getFilters(): array
     {
         if ($this->filterDefinitions === null) {
@@ -112,7 +200,9 @@ class Table implements ProvidesInertiaProperty
         return $this->filterDefinitions;
     }
 
-    /** Resolve the configured controls against this request's query. */
+    /**
+     * Resolve the configured controls against this request's query.
+     */
     protected function filterValues(Request $request): iterable
     {
         $query = $request->query();
@@ -125,7 +215,7 @@ class Table implements ProvidesInertiaProperty
 
         foreach ($this->getFilters() as $filter) {
             $name = $filter->getName();
-            if (! preg_match('/^[a-zA-Z0-9_-]+$/D', $name) || in_array($name, ['page', 'limit', 'search'], true)) {
+            if (! preg_match('/^[a-zA-Z0-9_-]+$/D', $name) || in_array($name, ['page', 'limit', 'search', 'sort_by', 'sort_direction'], true)) {
                 throw new InvalidArgumentException("Invalid filter name [{$name}].");
             }
 
@@ -205,6 +295,14 @@ class Table implements ProvidesInertiaProperty
                 throw new LogicException('The table source must implement Filterable to apply search or filters.');
             }
             $source = $source->filtered(fn ($items) => $filter->apply($items, $value));
+        }
+
+        [$id, $direction] = $this->resolveSort($request);
+        if ($id !== null) {
+            if (! $source instanceof Sortable) {
+                throw new LogicException('The table source must implement Sortable to apply sorting.');
+            }
+            $source = $source->sorted($this->getColumns()->all()->get($id)->getSortUsing(), $direction);
         }
 
         if (! ($this->paginate ?? $source instanceof Paginatable)) {
@@ -455,6 +553,7 @@ class Table implements ProvidesInertiaProperty
     public function toInertiaProperty(PropertyContext $context): array
     {
         $result = $this->getResult($context->request);
+        [$sortColumn, $direction] = $this->resolveSort($context->request);
         $controls = [];
         foreach ($this->filterValues($context->request) as [$filter, $field, $value]) {
             if ($filter instanceof Search) {
@@ -466,7 +565,19 @@ class Table implements ProvidesInertiaProperty
 
         return [
             'columns' => $this->getColumns()->all()
-                ->map(fn (Column $column, int|string $id): array => $column->renderHeader((string) $id))
+                ->map(function (Column $column, int|string $id) use ($sortColumn, $direction): array {
+                    $header = $column->renderHeader((string) $id);
+                    if ($column->getSortUsing() !== null) {
+                        $header['sorting'] = [
+                            'columnField' => $this->qualifyQueryField('sort_by'),
+                            'directionField' => $this->qualifyQueryField('sort_direction'),
+                            'direction' => $sortColumn === (string) $id ? $direction : null,
+                            'defaultDirection' => $this->defaultSortColumn === (string) $id ? $this->defaultSortDirection : null,
+                        ];
+                    }
+
+                    return $header;
+                })
                 ->values()
                 ->all(),
             'rows' => $result->items

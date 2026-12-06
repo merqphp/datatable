@@ -4,11 +4,17 @@ import type {
   RangeOperator,
 } from '@merq/datatable/vue'
 
+/**
+ * Read the selected option keys for either selection mode.
+ */
 export function selectedValues(filter: DataTableSelectFilterControl): string[] {
   const value = filter.modelValue
   return Array.isArray(value) ? value : value === null ? [] : [value]
 }
 
+/**
+ * Select an option or toggle its membership in a multiple selection.
+ */
 export function chooseOption(filter: DataTableSelectFilterControl, value: string) {
   if (!filter.multiple) {
     filter.update(value)
@@ -20,6 +26,9 @@ export function chooseOption(filter: DataTableSelectFilterControl, value: string
   )
 }
 
+/**
+ * Labels shown for number and date comparisons.
+ */
 const comparisonLabels = {
   number: {
     between: 'Between',
@@ -41,10 +50,16 @@ const comparisonLabels = {
   },
 } satisfies Record<'number' | 'date', Record<RangeOperator, string>>
 
+/**
+ * List the operator choices for a filter input.
+ */
 export function comparisonOptions(type: 'number' | 'date') {
   return Object.entries(comparisonLabels[type]).map(([value, label]) => ({ value, label }))
 }
 
+/**
+ * Describe the active selection on the popover trigger.
+ */
 export function filterSummary(filter: DataTableFilterControl): string {
   if ('options' in filter) {
     const selected = selectedValues(filter)

@@ -28,7 +28,7 @@ const components = {
 createRoot(el).render(
   <DataTableProvider components={components}>
     <App {...props} />
-  </DataTableProvider>
+  </DataTableProvider>,
 )
 ```
 
@@ -95,7 +95,7 @@ export default function DataTable({ table }: { table: DataTableValue }) {
           <table>
             <DataTableHeader columns={columns} />
             <tbody>
-              {rows.map(row => (
+              {rows.map((row) => (
                 <DataTableRow key={row.key} row={row} />
               ))}
             </tbody>
@@ -177,7 +177,7 @@ export default function DataTableHeader({ columns }: { columns: DataTableColumnV
   return (
     <thead>
       <tr>
-        {columns.map(column => (
+        {columns.map((column) => (
           <DataTableHeading key={column.id} column={column} />
         ))}
       </tr>
@@ -224,6 +224,99 @@ defineProps<{ columns: DataTableColumnValue[] }>()
 
 :::
 
+### Sortable headings
+
+Call `sortable()` on each column readers can use to order the table. For a formatted or computed cell, pass the attribute to sort by. For example, a heading can show a formatted date and still sort by its timestamp.
+
+```php
+use Merq\DataTable\Columns\Text;
+
+public function columns(): array
+{
+    return [
+        Text::make('Name')->sortable(),
+        Text::make('Joined', fn ($row) => $row->created_at->format('d M Y'))
+            ->name('joined')->sortable('created_at'),
+        Text::make('Notes'),
+    ];
+}
+```
+
+To start with the newest records, use `->defaultSort('joined', 'desc')` when building this table. The name refers to the column defined with `->name('joined')`. For a custom ordering rule, `sortable()` also accepts a callback that receives the source and direction. An Eloquent callback can return `$query->orderBy('last_name', $direction)->orderBy('id')`. A collection callback returns the ordered collection.
+
+In your local heading, place `DataTableSorting` inside `DataTableHeading`. It provides a button for sortable columns and displays the title as plain text for the others. A heading cycles through ascending, descending and the initial order. A column with a default direction switches directly between its two orders. Changing the sort keeps the search and filters and returns to the first page.
+
+::: code-group
+
+```tsx [React]
+import {
+  DataTableHeading,
+  DataTableSorting,
+  type DataTableColumnValue,
+} from '@merq/datatable/react'
+
+export default function Heading({ column }: { column: DataTableColumnValue }) {
+  return (
+    <DataTableHeading column={column}>
+      <DataTableSorting column={column}>
+        {({ direction }) => (
+          <>
+            {column.title}{' '}
+            <span aria-hidden="true">
+              {direction === 'asc' ? '↑' : direction === 'desc' ? '↓' : '↕'}
+            </span>
+          </>
+        )}
+      </DataTableSorting>
+    </DataTableHeading>
+  )
+}
+```
+
+```vue [Vue]
+<template>
+  <DataTableHeading :column="column">
+    <DataTableSorting :column="column" v-slot="{ direction }">
+      {{ column.title }}
+      <span aria-hidden="true">{{
+        direction === 'asc' ? '↑' : direction === 'desc' ? '↓' : '↕'
+      }}</span>
+    </DataTableSorting>
+  </DataTableHeading>
+</template>
+
+<script setup lang="ts">
+import { DataTableHeading, DataTableSorting, type DataTableColumnValue } from '@merq/datatable/vue'
+
+defineProps<{ column: DataTableColumnValue }>()
+</script>
+```
+
+```vue [Vue + Reka UI]
+<template>
+  <DataTableHeading :column="column">
+    <DataTableSorting :column="column" v-slot="{ direction }">
+      {{ column.title }}
+      <span aria-hidden="true">{{
+        direction === 'asc' ? '↑' : direction === 'desc' ? '↓' : '↕'
+      }}</span>
+    </DataTableSorting>
+  </DataTableHeading>
+</template>
+
+<script setup lang="ts">
+import {
+  DataTableHeading,
+  DataTableSorting,
+  type DataTableColumnValue,
+} from '@merq/datatable/vue/reka'
+
+defineProps<{ column: DataTableColumnValue }>()
+</script>
+```
+
+:::
+
 ## Body and rows
 
 The body presents the records. Each row keeps the details of one record together, while the column layout makes the same detail easy to compare across records.
@@ -238,9 +331,7 @@ import DataTableCell from './DataTableCell'
 export default function DataTableRow({ row }: { row: DataTableRowValue }) {
   return (
     <Row row={row}>
-      {({ cells }) => cells.map(cell => (
-        <DataTableCell key={cell.column} cell={cell} />
-      ))}
+      {({ cells }) => cells.map((cell) => <DataTableCell key={cell.column} cell={cell} />)}
     </Row>
   )
 }
@@ -299,18 +390,26 @@ export default function DataTablePagination() {
     <Pagination aria-label="Table pagination">
       {({ pagination }) => (
         <>
-          <p>{pagination.from ?? 0}–{pagination.to ?? 0} of {pagination.total} rows</p>
+          <p>
+            {pagination.from ?? 0}–{pagination.to ?? 0} of {pagination.total} rows
+          </p>
           <DataTablePerPage>
             {({ modelValue, options, update }) => (
               <label>
                 Rows per page
-                <select value={modelValue} onChange={event => update(Number(event.target.value))}>
-                  {options.map(option => <option key={option} value={option}>{option}</option>)}
+                <select value={modelValue} onChange={(event) => update(Number(event.target.value))}>
+                  {options.map((option) => (
+                    <option key={option} value={option}>
+                      {option}
+                    </option>
+                  ))}
                 </select>
               </label>
             )}
           </DataTablePerPage>
-          <span>Page {pagination.currentPage} of {pagination.lastPage}</span>
+          <span>
+            Page {pagination.currentPage} of {pagination.lastPage}
+          </span>
           <DataTablePaginationPrevious render={<button />}>Previous</DataTablePaginationPrevious>
           <DataTablePaginationNext render={<button />}>Next</DataTablePaginationNext>
         </>
@@ -327,7 +426,10 @@ export default function DataTablePagination() {
     <DataTablePerPage v-slot="{ modelValue, options, update }">
       <label>
         Rows per page
-        <select :value="modelValue" @change="update(Number(($event.target as HTMLSelectElement).value))">
+        <select
+          :value="modelValue"
+          @change="update(Number(($event.target as HTMLSelectElement).value))"
+        >
           <option v-for="option in options" :value="option">{{ option }}</option>
         </select>
       </label>
@@ -363,7 +465,10 @@ import {
     <DataTablePerPage v-slot="{ modelValue, options, update }">
       <label>
         Rows per page
-        <select :value="modelValue" @change="update(Number(($event.target as HTMLSelectElement).value))">
+        <select
+          :value="modelValue"
+          @change="update(Number(($event.target as HTMLSelectElement).value))"
+        >
           <option v-for="option in options" :value="option">{{ option }}</option>
         </select>
       </label>

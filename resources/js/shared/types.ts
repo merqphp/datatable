@@ -1,4 +1,19 @@
 /**
+ * Directions supported by sortable columns.
+ */
+export type SortDirection = 'asc' | 'desc'
+
+/**
+ * Sort state available to custom heading content.
+ */
+export interface DataTableSortingSlotProps {
+  /**
+   * Current direction, or null when the column is inactive.
+   */
+  direction: SortDirection | null
+}
+
+/**
  * Column definition provided by the table.
  */
 export interface DataTableColumnValue {
@@ -6,6 +21,31 @@ export interface DataTableColumnValue {
    * Resolved identifier of the column.
    */
   id: string
+
+  /**
+   * Sort controls defined for this column.
+   */
+  sorting?: {
+    /**
+     * Query parameter that selects the active column.
+     */
+    columnField: string
+
+    /**
+     * Query parameter that selects the sort direction.
+     */
+    directionField: string
+
+    /**
+     * Direction applied to the displayed rows.
+     */
+    direction: SortDirection | null
+
+    /**
+     * Direction restored for this column when sorting is cleared.
+     */
+    defaultDirection: SortDirection | null
+  }
 
   /**
    * Display title of the column.
@@ -126,71 +166,206 @@ export interface DataTablePaginationValue {
 export type SelectValue = string | string[] | null
 
 interface FilterDefinition {
+  /**
+   * Query parameter name before any table prefix.
+   */
   name: string
+
+  /**
+   * Label displayed by the filter widget.
+   */
   title: string
+
+  /**
+   * Scoped query parameter for this filter.
+   */
   field: string
+
+  /**
+   * Registered name of the filter widget.
+   */
   component: string
 }
 
 export interface DataTableSelectFilterValue extends FilterDefinition {
+  /**
+   * Whether multiple options may be selected.
+   */
   multiple: boolean
+
+  /**
+   * Available choices with their display labels.
+   */
   options: { value: string; label: string }[]
+
+  /**
+   * Selection received from the server.
+   */
   value: SelectValue
 }
 
 export type RangeOperator = 'between' | 'notBetween' | 'eq' | 'lt' | 'lte' | 'gt' | 'gte'
 
 export interface RangeValue {
+  /**
+   * Comparison used for the supplied operand or bounds.
+   */
   operator?: RangeOperator
+
+  /**
+   * Operand for a single-value comparison.
+   */
   value?: string
+
+  /**
+   * Lower bound of an interval.
+   */
   from?: string
+
+  /**
+   * Upper bound of an interval.
+   */
   to?: string
 }
 
 export interface DataTableRangeFilterValue extends FilterDefinition {
+  /**
+   * Input type used for the range bounds.
+   */
   inputType: 'number' | 'date'
+
+  /**
+   * Comparison and bounds received from the server.
+   */
   value: RangeValue | null
 }
 
 export type DataTableFilterValue = DataTableSelectFilterValue | DataTableRangeFilterValue
 
 export interface DataTableSelectFilterControl extends Omit<DataTableSelectFilterValue, 'value'> {
+  /**
+   * Current selection, including pending edits.
+   */
   modelValue: SelectValue
+
+  /**
+   * Apply the selected option keys.
+   */
   update: (value: SelectValue) => void
+
+  /**
+   * Remove the current selection.
+   */
   clear: () => void
 }
 
 interface RangeInputProps {
+  /**
+   * Scoped name of this operand.
+   */
   name: string
+
+  /**
+   * Native input type for this operand.
+   */
   type: 'number' | 'date'
+
+  /**
+   * Allowed increment for numeric inputs.
+   */
   step?: string
+
+  /**
+   * Current input value.
+   */
   value: string
+
+  /**
+   * Apply a change to this operand.
+   */
   onInput: (event: { currentTarget: EventTarget | null }) => void
 }
 
 export interface DataTableRangeFilterControl extends Omit<DataTableRangeFilterValue, 'value'> {
+  /**
+   * Current comparison and bounds.
+   */
   modelValue: RangeValue | null
+
+  /**
+   * Replace the range selection.
+   */
   update: (value: RangeValue | null) => void
+
+  /**
+   * Clear the comparison values.
+   */
   clear: () => void
+
+  /**
+   * Selected comparison operator.
+   */
   operator: RangeOperator
+
+  /**
+   * Change the operator while retaining compatible values.
+   */
   setOperator: (operator: RangeOperator) => void
+
+  /**
+   * Whether the comparison uses an interval.
+   */
   isInterval: boolean
+
+  /**
+   * Input for a single comparison value.
+   */
   operand: RangeInputProps
+
+  /**
+   * Input for the lower bound.
+   */
   from: RangeInputProps
+
+  /**
+   * Input for the upper bound.
+   */
   to: RangeInputProps
 }
 
 export type DataTableFilterControl = DataTableSelectFilterControl | DataTableRangeFilterControl
 
 export interface DataTableSearchControl {
+  /**
+   * Current search term.
+   */
   modelValue: string
+
+  /**
+   * Apply a new search term.
+   */
   update: (value: string) => void
+
+  /**
+   * Clear the search term.
+   */
   clear: () => void
 }
 
 export interface DataTableFiltersControl {
+  /**
+   * Filters available in display order.
+   */
   filters: DataTableFilterControl[]
+
+  /**
+   * Whether any filter has a value.
+   */
   applied: boolean
+
+  /**
+   * Clear the active filters.
+   */
   reset: () => void
 }
 
@@ -198,7 +373,13 @@ export interface DataTableFiltersControl {
  * Table data provided by the backend through Inertia.
  */
 export interface DataTableValue<ResourceValue = unknown> {
+  /**
+   * Search field and term supplied by the table.
+   */
   search?: { field: string; value: string }
+  /**
+   * Filter definitions in display order.
+   */
   filters?: DataTableFilterValue[]
 
   /**

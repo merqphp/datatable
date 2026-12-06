@@ -6,10 +6,11 @@ use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Merq\DataTable\Contracts\Filterable;
 use Merq\DataTable\Contracts\Paginatable;
+use Merq\DataTable\Contracts\Sortable;
 use Merq\DataTable\Pagination;
 use Merq\DataTable\SourceResult;
 
-class EloquentSource implements Filterable, Paginatable
+class EloquentSource implements Filterable, Paginatable, Sortable
 {
     /**
      * Create a data source from an Eloquent builder.
@@ -21,9 +22,27 @@ class EloquentSource implements Filterable, Paginatable
         protected Builder $builder,
     ) {}
 
+    /**
+     * Apply the constraint to a clone of the query.
+     */
     public function filtered(Closure $constraint): static
     {
         return new static($constraint(clone $this->builder));
+    }
+
+    /**
+     * Replace the ordering on a clone of the query.
+     */
+    public function sorted(string|Closure $using, string $direction): static
+    {
+        /**
+         * Independent query whose ordering can be replaced.
+         */
+        $builder = (clone $this->builder)->reorder();
+
+        return new static($using instanceof Closure
+            ? ($using($builder, $direction) ?? $builder)
+            : $builder->orderBy($using, $direction));
     }
 
     /**

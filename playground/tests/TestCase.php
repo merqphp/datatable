@@ -7,6 +7,9 @@ use Illuminate\Support\Facades\Vite;
 
 abstract class TestCase extends BaseTestCase
 {
+    /**
+     * Use a separate Vite hot file for browser tests.
+     */
     protected function setUp(): void
     {
         parent::setUp();

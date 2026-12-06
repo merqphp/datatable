@@ -93,7 +93,9 @@ export interface DataTableCellProps {
   cell: DataTableCellValue
 }
 
-/** Scope of the UI SDK slot that renders a custom table element. */
+/**
+ * Scope of the UI SDK slot that renders a custom table element.
+ */
 export interface DataTableRenderScope {
   props: Record<string, unknown>
   state: {}

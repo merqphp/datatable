@@ -6,10 +6,11 @@ use Closure;
 use Illuminate\Support\Collection;
 use Merq\DataTable\Contracts\Filterable;
 use Merq\DataTable\Contracts\Paginatable;
+use Merq\DataTable\Contracts\Sortable;
 use Merq\DataTable\Pagination;
 use Merq\DataTable\SourceResult;
 
-class CollectionSource implements Filterable, Paginatable
+class CollectionSource implements Filterable, Paginatable, Sortable
 {
     /**
      * Items stored with their original source keys.
@@ -28,9 +29,27 @@ class CollectionSource implements Filterable, Paginatable
         $this->items = new Collection($items);
     }
 
+    /**
+     * Apply the constraint to a copy of the collection.
+     */
     public function filtered(Closure $constraint): static
     {
         return new static($constraint(new Collection($this->items)));
+    }
+
+    /**
+     * Order a copy of the collection by attribute or callback.
+     */
+    public function sorted(string|Closure $using, string $direction): static
+    {
+        /**
+         * Collection passed to the sort callback with its original keys.
+         */
+        $items = new Collection($this->items);
+
+        return new static($using instanceof Closure
+            ? $using($items, $direction)
+            : $items->sortBy($using, SORT_REGULAR, $direction === 'desc'));
     }
 
     /**

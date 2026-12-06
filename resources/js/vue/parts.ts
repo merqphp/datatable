@@ -1,3 +1,4 @@
+import { ariaSort } from '../shared/sorting'
 import { usePart, type PartSlots } from '@ui-sdk/vue/primitive'
 import { defineComponent, h, useId, type SlotsType, type VNode } from 'vue'
 import {
@@ -6,7 +7,11 @@ import {
   tablePrimitive,
   type PageDestination,
 } from '../shared/primitive'
-import type { DataTablePaginationButtonSlotProps, DataTablePaginationSlotProps } from '../shared'
+import type {
+  DataTablePaginationButtonSlotProps,
+  DataTablePaginationSlotProps,
+  DataTableSortingSlotProps,
+} from '../shared'
 import DataTableCellContent from './DataTableCellContent.vue'
 import { useDataTableContext } from './context'
 import type {
@@ -21,12 +26,21 @@ type TableSlots<Content> = SlotsType<{
   render?: (scope: DataTableRenderScope) => VNode[]
 }>
 
+/**
+ * Render a column header with its accessible sort direction.
+ */
 export const DataTableHeading = defineComponent(
-  (props: DataTableHeadingProps, { slots }) =>
-    usePart(tablePrimitive, 'heading', undefined, undefined, {
-      tag: tableElements.heading,
-      children: () => slots.default?.({ column: props.column }) ?? props.column.title,
-    }),
+  (props: DataTableHeadingProps, { slots, attrs }) =>
+    usePart(
+      tablePrimitive,
+      'heading',
+      undefined,
+      () => ({ 'aria-sort': ariaSort(props.column), ...attrs }),
+      {
+        tag: tableElements.heading,
+        children: () => slots.default?.({ column: props.column }) ?? props.column.title,
+      },
+    ),
   {
     name: 'DataTableHeading',
     props: ['column'],
@@ -35,6 +49,48 @@ export const DataTableHeading = defineComponent(
   },
 )
 
+/**
+ * Render a sort button or the title of a fixed-order column.
+ */
+export const DataTableSorting = defineComponent(
+  (props: DataTableHeadingProps, { slots }) => {
+    /**
+     * Sort navigation for the nearest table.
+     */
+    const { controls } = useDataTableContext()
+
+    /**
+     * Identifier for this instance of the sort button.
+     */
+    const id = useId()
+
+    /**
+     * Renderer for the sortable column button.
+     */
+    const render = usePart(
+      tablePrimitive,
+      'sorting',
+      () => ({ id, toggle: () => controls.value.toggleSort(props.column) }),
+      undefined,
+      {
+        tag: tableElements.sorting,
+        children: () =>
+          slots.default?.({ direction: props.column.sorting!.direction }) ?? props.column.title,
+      },
+    )
+    return () => (props.column.sorting ? render() : props.column.title)
+  },
+  {
+    name: 'DataTableSorting',
+    props: ['column'],
+    inheritAttrs: false,
+    slots: Object as TableSlots<DataTableSortingSlotProps>,
+  },
+)
+
+/**
+ * Render a cell with its registered content or a custom slot.
+ */
 export const DataTableCell = defineComponent(
   (props: DataTableCellProps, { slots }) =>
     usePart(tablePrimitive, 'cell', undefined, undefined, {
@@ -50,6 +106,9 @@ export const DataTableCell = defineComponent(
   },
 )
 
+/**
+ * Render navigation for a paginated table.
+ */
 export const DataTablePagination = defineComponent(
   (_, { slots }) => {
     const { pagination } = useDataTableContext()
@@ -66,6 +125,9 @@ export const DataTablePagination = defineComponent(
   },
 )
 
+/**
+ * Create a button for a pagination destination.
+ */
 function paginationButton(name: string, destination: PageDestination) {
   return defineComponent(
     (props: DataTablePaginationButtonProps, { slots }) => {
@@ -100,12 +162,21 @@ function paginationButton(name: string, destination: PageDestination) {
   )
 }
 
+/**
+ * Navigate to the preceding page.
+ */
 export const DataTablePaginationPrevious = paginationButton(
   'DataTablePaginationPrevious',
   'prevPageUrl',
 )
+/**
+ * Navigate to the following page.
+ */
 export const DataTablePaginationNext = paginationButton('DataTablePaginationNext', 'nextPageUrl')
 
+/**
+ * Bind a search input to the nearest table.
+ */
 export const DataTableSearchInput = defineComponent(
   () => {
     const { controls } = useDataTableContext()
@@ -125,6 +196,9 @@ export const DataTableSearchInput = defineComponent(
   },
 )
 
+/**
+ * Clear active filters on the nearest table.
+ */
 export const DataTableClearFilterButton = defineComponent(
   () => {
     const { controls } = useDataTableContext()

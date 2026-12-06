@@ -10,7 +10,9 @@
         <DataTableFilter :filter="filter" />
       </FilterPopover>
     </DataTableFilters>
-    <DataTableClearFilterButton class="filter-reset">Clear filters</DataTableClearFilterButton>
+    <DataTableClearFilterButton class="rounded px-2 py-1 text-sm text-slate-600 hover:bg-slate-50"
+      >Clear filters</DataTableClearFilterButton
+    >
   </div>
 </template>
 

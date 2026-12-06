@@ -10,6 +10,9 @@ import { resolveComponent } from '../shared/components'
 import { useDataTableContext } from './context'
 import { DataTableComponentsContext } from './components'
 
+/**
+ * Provide the search control to custom content.
+ */
 export function DataTableSearch({
   children,
 }: {
@@ -19,6 +22,9 @@ export function DataTableSearch({
   return controls.search && children(controls.search)
 }
 
+/**
+ * Provide the available filters to custom content.
+ */
 export function DataTableFilters({
   children,
 }: {
@@ -28,6 +34,9 @@ export function DataTableFilters({
   return controls.selection.filters.length ? children(controls.selection) : null
 }
 
+/**
+ * Render a registered filter widget or custom filter content.
+ */
 export function DataTableFilter({
   filter,
   children,
@@ -41,6 +50,9 @@ export function DataTableFilter({
   return <Component {...filter} />
 }
 
+/**
+ * Bind the input to the table search term.
+ */
 export function DataTableSearchInput(
   props: Omit<PartProps<'input'>, 'value' | 'defaultValue' | 'children'>,
 ) {
@@ -48,6 +60,9 @@ export function DataTableSearchInput(
   return <parts.SearchInput {...props} search={controls.search} />
 }
 
+/**
+ * Clear the active filter selection.
+ */
 export function DataTableClearFilterButton(props: PartProps<'button'>) {
   const { controls } = useDataTableContext()
   return <parts.ClearFilterButton {...props} selection={controls.selection} />

@@ -3,6 +3,7 @@ import type { ComponentType, ReactNode } from 'react'
 import type {
   DataTableCellValue,
   DataTableColumnValue,
+  DataTableSortingSlotProps,
   DataTableRootSlotProps,
   DataTableRowSlotProps,
   DataTableRowValue,
@@ -138,4 +139,19 @@ export interface DataTableCellProps extends Omit<PartProps<'td'>, 'children'> {
    * Custom cell content, falling back to its registered component.
    */
   children?: ReactNode | ((props: { cell: DataTableCellValue }) => ReactNode)
+}
+
+/**
+ * Column and button attributes for a sortable heading.
+ */
+export interface DataTableSortingProps extends Omit<PartProps<'button'>, 'children'> {
+  /**
+   * Column whose order the button controls.
+   */
+  column: DataTableColumnValue
+
+  /**
+   * Button content with access to the current direction.
+   */
+  children?: ReactNode | ((props: DataTableSortingSlotProps) => ReactNode)
 }
