@@ -5,6 +5,7 @@ namespace Merq\DataTable\Filters;
 use BackedEnum;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Laravel\Scout\Builder as ScoutBuilder;
 
 class Select extends Filter
 {
@@ -75,6 +76,25 @@ class Select extends Filter
 
             return is_scalar($attribute) && in_array((string) $attribute, $values, true);
         });
+    }
+
+    protected function constrainScout(ScoutBuilder $source, string|array $value): ScoutBuilder
+    {
+        $values = $this->scoutValues((array) $value);
+        if (count($values) === 1) {
+            return $source->where($this->attribute, $values[0]);
+        }
+
+        if (isset($source->whereIns[$this->attribute])) {
+            $values = array_values(array_intersect($source->whereIns[$this->attribute], $values));
+        }
+
+        return $source->whereIn($this->attribute, $values);
+    }
+
+    protected function scoutValues(array $values): array
+    {
+        return array_keys(array_intersect_key($this->options, array_flip($values)));
     }
 
     public function toView(string $field, string|array|null $value): array

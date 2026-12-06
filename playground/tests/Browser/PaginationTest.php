@@ -10,7 +10,7 @@ it('paginates each source through Inertia and resets the page when its size chan
         ]);
     }
 
-    $page = visit("/{$frontend}/users?source={$source}&limit=2&keep=example")
+    $page = visit("/{$frontend}/users/{$source}?limit=2&keep=example")
         ->assertSee('User 01')
         ->assertSee('User 02')
         ->assertDontSee('User 03')
@@ -33,7 +33,7 @@ it('paginates each source through Inertia and resets the page when its size chan
         ->assertSee('Page 2 of 3')
         ->assertQueryStringHas('page', '2')
         ->assertQueryStringHas('limit', '2')
-        ->assertQueryStringHas('source', $source)
+        ->assertPathIs("/{$frontend}/users/{$source}")
         ->assertQueryStringHas('keep', 'example')
         ->assertScript('window.paginationDocument === document')
         ->assertScript('window.paginationReloadOnly', ['users']);
@@ -71,7 +71,7 @@ it('paginates each source through Inertia and resets the page when its size chan
         ->assertCount('tbody > tr', 5)
         ->assertQueryStringMissing('page')
         ->assertQueryStringHas('limit', '5')
-        ->assertQueryStringHas('source', $source)
+        ->assertPathIs("/{$frontend}/users/{$source}")
         ->assertQueryStringHas('keep', 'example')
         ->assertButtonDisabled('Previous')
         ->assertScript('window.paginationDocument === document')
@@ -83,7 +83,7 @@ it('paginates each source through Inertia and resets the page when its size chan
         ->assertCount('tbody > tr', 2)
         ->assertSelected('select[aria-label="Rows per page"]', '2')
         ->assertNoJavaScriptErrors();
-})->with('frontends')->with(['eloquent', 'collection', 'array']);
+})->with('frontends')->with(['eloquent', 'scout', 'collection', 'array']);
 
 it('resets only its own page and retains unrelated query data', function (string $frontend) {
     User::factory()->count(6)->sequence(

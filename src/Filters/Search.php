@@ -5,20 +5,32 @@ namespace Merq\DataTable\Filters;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Laravel\Scout\Builder as ScoutBuilder;
+use LogicException;
 
 class Search
 {
     /**
-     * @param  list<string>|Closure  $attributes
+     * @param  list<string>|Closure|null  $attributes
      */
     public function __construct(
-        protected array|Closure $attributes,
+        protected array|Closure|null $attributes,
     ) {}
 
-    public function apply(Builder|Collection $source, string $term): Builder|Collection
+    public function apply(Builder|ScoutBuilder|Collection $source, string $term): Builder|ScoutBuilder|Collection
     {
         if ($this->attributes instanceof Closure) {
             return ($this->attributes)($source, $term) ?? $source;
+        }
+
+        if ($source instanceof ScoutBuilder) {
+            $source->query = $term;
+
+            return $source;
+        }
+
+        if ($this->attributes === null) {
+            throw new LogicException('Define search attributes or a search callback for a non-Scout source.');
         }
 
         if ($source instanceof Collection) {

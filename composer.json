@@ -11,9 +11,13 @@
         "inertiajs/inertia-laravel": "^3.0"
     },
     "require-dev": {
+        "laravel/scout": "^11.0",
         "orchestra/testbench": "^10.0 || ^11.0",
         "pestphp/pest": "^4.0",
         "pestphp/pest-plugin-laravel": "^4.0"
+    },
+    "suggest": {
+        "laravel/scout": "Use a Scout search builder as a table source (^11.0)."
     },
     "autoload": {
         "psr-4": {

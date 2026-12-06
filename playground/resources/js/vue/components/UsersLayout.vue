@@ -1,15 +1,26 @@
 <template>
   <main class="mx-auto max-w-7xl space-y-6 p-6 text-gray-950">
-    <Head :title="`Users — Vue · ${variant}`" />
+    <Head :title="`Users — ${frontends[frontend]}`" />
     <h1 class="text-2xl font-semibold">DataTable Playground</h1>
-    <nav aria-label="Frontend" class="flex gap-4 text-sm">
-      <a href="/react/users" class="text-gray-600 hover:text-gray-950">React</a>
+    <nav aria-label="Frontend" class="flex flex-wrap gap-4 text-sm">
       <a
-        v-for="(label, path) in variants"
-        :href="path"
-        :aria-current="variant === label ? 'page' : undefined"
-        :class="variant === label ? 'font-semibold' : 'text-gray-600 hover:text-gray-950'"
-        >Vue · {{ label }}</a
+        v-for="(label, key) in frontends"
+        :key="key"
+        :href="`/${key}/users/${source}`"
+        :aria-current="frontend === key ? 'page' : undefined"
+        class="text-gray-600 hover:text-gray-950 aria-[current=page]:font-semibold aria-[current=page]:text-gray-950"
+        >{{ label }}</a
+      >
+    </nav>
+    <nav aria-label="Data source" class="flex flex-wrap items-center gap-2 text-sm">
+      <span class="mr-1 font-medium">Data source</span>
+      <a
+        v-for="(label, key) in sources"
+        :key="key"
+        :href="`/${frontend}/users/${key}`"
+        :aria-current="source === key ? 'page' : undefined"
+        class="rounded-md border border-gray-300 px-3 py-1 hover:bg-gray-50 aria-[current=page]:bg-gray-900 aria-[current=page]:text-white"
+        >{{ label }}</a
       >
     </nav>
 
@@ -30,9 +41,10 @@
 
 <script setup lang="ts">
 import { Head, router } from '@inertiajs/vue3'
-const variants = { '/vue/users': 'UI SDK', '/vue-reka/users': 'Reka UI' } as const
+import { frontends, sources, type Frontend, type Source } from '../../examples'
 
 defineProps<{
-  variant: (typeof variants)[keyof typeof variants]
+  frontend: Frontend
+  source: Source
 }>()
 </script>

@@ -1,23 +1,38 @@
 import { Head, router } from '@inertiajs/react'
 import type { DataTableValue } from '@merq/datatable/react'
+import { frontends, sources, type Source } from '../../examples'
 import type { User } from '../../types'
 import DataTable from '../components/datatable/DataTable'
 
-export default function Users({ users }: { users: DataTableValue<User> }) {
+export default function Users({ users, source }: { users: DataTableValue<User>; source: Source }) {
   return (
     <main className="mx-auto max-w-7xl space-y-6 p-6 text-gray-950">
       <Head title="Users — React" />
       <h1 className="text-2xl font-semibold">DataTable Playground</h1>
-      <nav aria-label="Frontend" className="flex gap-4 text-sm">
-        <a href="/react/users" aria-current="page" className="font-semibold">
-          React
-        </a>
-        <a href="/vue/users" className="text-gray-600 hover:text-gray-950">
-          Vue · UI SDK
-        </a>
-        <a href="/vue-reka/users" className="text-gray-600 hover:text-gray-950">
-          Vue · Reka UI
-        </a>
+      <nav aria-label="Frontend" className="flex flex-wrap gap-4 text-sm">
+        {Object.entries(frontends).map(([frontend, label]) => (
+          <a
+            key={frontend}
+            href={`/${frontend}/users/${source}`}
+            aria-current={frontend === 'react' ? 'page' : undefined}
+            className="text-gray-600 hover:text-gray-950 aria-[current=page]:font-semibold aria-[current=page]:text-gray-950"
+          >
+            {label}
+          </a>
+        ))}
+      </nav>
+      <nav aria-label="Data source" className="flex flex-wrap items-center gap-2 text-sm">
+        <span className="mr-1 font-medium">Data source</span>
+        {Object.entries(sources).map(([key, label]) => (
+          <a
+            key={key}
+            href={`/react/users/${key}`}
+            aria-current={source === key ? 'page' : undefined}
+            className="rounded-md border border-gray-300 px-3 py-1 hover:bg-gray-50 aria-[current=page]:bg-gray-900 aria-[current=page]:text-white"
+          >
+            {label}
+          </a>
+        ))}
       </nav>
 
       <div className="flex items-center justify-between gap-4">

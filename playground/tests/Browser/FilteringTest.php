@@ -48,6 +48,7 @@ it('combines search and a select filter, resets its page and restores history', 
 it('restores a bookmarked multiple selection and replaces its full set of values', function (string $frontend) {
     Route::middleware('web')->get('/{frontend}/filter-test', fn (string $frontend) =>
         Inertia::render($frontend === 'vue-reka' ? 'Reka/Users' : 'Users', [
+            'source' => 'collection',
             'users' => Table::make([
                 ['name' => 'First row', 'status' => 'open'],
                 ['name' => 'Second row', 'status' => 'paid'],

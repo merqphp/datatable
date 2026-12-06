@@ -13,13 +13,17 @@ class UsersController extends Controller
     public function __invoke(Request $request): Response
     {
         $query = User::query()->orderBy('id');
-        $users = match ($request->query('source')) {
+        $source = $request->route('source') ?? $request->query('source');
+        $source = in_array($source, ['scout', 'collection', 'array'], true) ? $source : 'eloquent';
+        $users = match ($source) {
+            'scout' => User::search()->orderBy('id'),
             'array' => $query->get()->keyBy('id')->toArray(),
             'collection' => $query->get(),
             default => $query,
         };
 
         return Inertia::render($request->route('frontend') === 'vue-reka' ? 'Reka/Users' : 'Users', [
+            'source' => $source,
             'users' => UserTable::make($users)->searchable(['name', 'email', 'team'])
                 ->cursorPaginate($users === $query && $request->query('pagination') === 'cursor')
                 ->perPageOptions([2, 5, 10, 25])->defaultPerPage(10)

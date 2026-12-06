@@ -7,6 +7,7 @@ export default defineConfig({
   themeConfig: {
     sidebar: [
       { text: 'Introduction', link: '/' },
+      { text: 'Data sources', link: '/data-sources' },
       { text: 'Compose a DataTable', link: '/frontend-table' },
       { text: 'Search and filters', link: '/search-and-filters' },
     ],

@@ -7,10 +7,11 @@ use Merq\DataTable\Columns\Text;
 use Merq\DataTable\Filters\Select;
 use Merq\DataTable\Table;
 
-Route::redirect('/', '/react/users');
+Route::redirect('/', '/react/users/eloquent');
 
-Route::get('/{frontend}/users', UsersController::class)
+Route::get('/{frontend}/users/{source?}', UsersController::class)
     ->whereIn('frontend', ['react', 'vue', 'vue-reka'])
+    ->whereIn('source', ['eloquent', 'scout', 'collection', 'array'])
     ->name('users.index');
 
 Route::get('/{frontend}/composition', fn (string $frontend) => Inertia::render($frontend === 'vue-reka' ? 'Reka/Composition' : 'Composition', [

@@ -2,6 +2,22 @@
 
 use App\Models\User;
 
+it('opens each data source and keeps the selected source when switching frontends', function () {
+    $page = visit('/')->assertPathIs('/react/users/eloquent');
+
+    foreach (['react' => 'React', 'vue' => 'Vue · UI SDK', 'vue-reka' => 'Vue · Reka UI'] as $frontend => $label) {
+        $page->click($label)->assertPathIs("/{$frontend}/users/eloquent");
+
+        foreach (['Scout', 'Collection', 'Eloquent'] as $source) {
+            $page->click($source)
+                ->assertPathIs("/{$frontend}/users/".strtolower($source))
+                ->assertAttribute("nav[aria-label='Data source'] a:has-text('{$source}')", 'aria-current', 'page');
+        }
+    }
+
+    $page->click('Scout')->click('React')->assertPathIs('/react/users/scout')->assertNoJavaScriptErrors();
+});
+
 it('renders shared backend data and refreshes it through Inertia', function (string $frontend) {
     $ada = User::factory()->create([
         'name' => 'Ada Lovelace',

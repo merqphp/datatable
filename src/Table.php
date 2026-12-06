@@ -11,6 +11,7 @@ use Illuminate\Support\Traits\Conditionable;
 use Inertia\PropertyContext;
 use Inertia\ProvidesInertiaProperty;
 use InvalidArgumentException;
+use Laravel\Scout\Builder as ScoutBuilder;
 use LogicException;
 use Merq\DataTable\Contracts\ChecksExistence;
 use Merq\DataTable\Contracts\CursorPaginatable;
@@ -22,6 +23,7 @@ use Merq\DataTable\Filters\Search;
 use Merq\DataTable\Filters\Filter;
 use Merq\DataTable\Sources\CollectionSource;
 use Merq\DataTable\Sources\EloquentSource;
+use Merq\DataTable\Sources\ScoutSource;
 
 class Table implements ProvidesInertiaProperty
 {
@@ -100,11 +102,11 @@ class Table implements ProvidesInertiaProperty
     }
 
     /**
-     * Search the given attributes or use a custom search callback.
+     * Search the given attributes or use a custom callback. Omit the attributes to search the Scout index.
      *
-     * @param  list<string>|Closure  $attributes
+     * @param  list<string>|Closure|null  $attributes
      */
-    public function searchable(array|Closure $attributes): static
+    public function searchable(array|Closure|null $attributes = null): static
     {
         $this->search = $attributes === [] ? null : new Search($attributes);
 
@@ -181,7 +183,7 @@ class Table implements ProvidesInertiaProperty
         return $value !== null && $value !== [] && $value !== '';
     }
 
-    public static function make(Source|Builder|Collection|array|null $source = null): static
+    public static function make(Source|Builder|ScoutBuilder|Collection|array|null $source = null): static
     {
         $table = app(static::class);
 
@@ -195,7 +197,7 @@ class Table implements ProvidesInertiaProperty
     /**
      * Define the default data source for the table.
      */
-    public function source(): Source|Builder|Collection|array|null
+    public function source(): Source|Builder|ScoutBuilder|Collection|array|null
     {
         return null;
     }
@@ -203,11 +205,12 @@ class Table implements ProvidesInertiaProperty
     /**
      * Set the data source, adapting builders, collections and arrays.
      */
-    public function setSource(Source|Builder|Collection|array $source): static
+    public function setSource(Source|Builder|ScoutBuilder|Collection|array $source): static
     {
         $this->source = match (true) {
             $source instanceof Source => $source,
             $source instanceof Builder => new EloquentSource($source),
+            $source instanceof ScoutBuilder => new ScoutSource($source),
             default => new CollectionSource($source),
         };
 

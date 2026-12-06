@@ -5,6 +5,9 @@ namespace Merq\DataTable\Filters;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Laravel\Scout\Builder as ScoutBuilder;
+use Laravel\Scout\Engines\DatabaseEngine;
+use LogicException;
 
 abstract class Filter
 {
@@ -44,7 +47,7 @@ abstract class Filter
 
     /**
      * The callback receives the source and the resolved filter value.
-     * Return the filtered collection or modify the Eloquent builder in place.
+     * Return the filtered collection or modify the Eloquent or Scout builder in place.
      */
     public function using(Closure $using): static
     {
@@ -63,16 +66,36 @@ abstract class Filter
     /**
      * Apply the custom callback or the filter's built-in constraint.
      */
-    public function apply(Builder|Collection $source, string|array $value): Builder|Collection
+    public function apply(Builder|ScoutBuilder|Collection $source, string|array $value): Builder|ScoutBuilder|Collection
     {
         if ($this->using !== null) {
             return ($this->using)($source, $value) ?? $source;
+        }
+
+        if ($source instanceof ScoutBuilder) {
+            if ($source->model->searchableUsing() instanceof DatabaseEngine) {
+                $previous = $source->queryCallback;
+
+                return $source->query(function (Builder $query) use ($previous, $value) {
+                    if ($previous !== null) {
+                        $previous($query);
+                    }
+                    $this->constrain($query, $value);
+                });
+            }
+
+            return $this->constrainScout($source, $value);
         }
 
         return $this->constrain($source, $value);
     }
 
     abstract protected function constrain(Builder|Collection $source, string|array $value): Builder|Collection;
+
+    protected function constrainScout(ScoutBuilder $source, string|array $value): ScoutBuilder
+    {
+        throw new LogicException("Define a Scout constraint with using() for filter [{$this->name}].");
+    }
 
     public function toView(string $field, string|array|null $value): array
     {

@@ -6,6 +6,7 @@ use App\Tables\Columns\Email;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Laravel\Scout\Builder as ScoutBuilder;
 use Merq\DataTable\Columns\Text;
 use Merq\DataTable\Filters\Boolean;
 use Merq\DataTable\Filters\DateRange;
@@ -42,9 +43,15 @@ class UserTable extends Table
             Boolean::make('Active', 'active'),
             Select::make('Verification', 'email_verified_at')->name('verification')
                 ->options(['verified' => 'Verified', 'unverified' => 'Unverified'])
-                ->using(fn (Builder|Collection $source, string $value) => $value === 'verified'
-                    ? $source->whereNotNull('email_verified_at')
-                    : $source->whereNull('email_verified_at')),
+                ->using(function (Builder|ScoutBuilder|Collection $source, string $value) {
+                    if ($source instanceof ScoutBuilder) {
+                        return $source->where('email_verified_at', $value === 'verified' ? '!=' : '=', null);
+                    }
+
+                    return $value === 'verified'
+                        ? $source->whereNotNull('email_verified_at')
+                        : $source->whereNull('email_verified_at');
+                }),
             NumberRange::make('Projects', 'projects'),
             DateRange::make('Joined', 'created_at')->name('joined'),
         ];
