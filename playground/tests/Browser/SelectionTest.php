@@ -1,6 +1,10 @@
 <?php
 
 use App\Models\User;
+use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
+use Merq\DataTable\Columns\Text;
+use Merq\DataTable\Table;
 
 it('selects the visible page or all matching pages, keeps exceptions and resets when search changes', function (string $frontend, string $source) {
     $ada = User::factory()->create(['name' => 'Ada', 'active' => true]);
@@ -81,3 +85,22 @@ it('selects the visible page or all matching pages, keeps exceptions and resets 
         ->assertAttribute($trigger, 'aria-label', 'Row selection. None selected')
         ->assertNoJavaScriptErrors();
 })->with('frontends')->with(['eloquent', 'scout', 'collection']);
+
+it('seeds uncontrolled selection once and respects eligibility, paging and scope changes', function (string $frontend) {
+    Route::middleware('web')->get('/{frontend}/picker-test', fn (string $frontend) =>
+        Inertia::render($frontend === 'vue-reka' ? 'Reka/Users' : 'Users', [
+            'source' => 'collection',
+            'defaultSelection' => [1, 2, 3],
+            'users' => Table::make([
+                ['id' => 1, 'name' => 'Ada'], ['id' => 2, 'name' => 'Ben'], ['id' => 3, 'name' => 'Cy'],
+            ])->keyBy('id')->selectable(fn ($row) => $row['id'] !== 2)
+                ->column(Text::make('Name'))->searchable(['name'])->perPageOptions([2]),
+        ]));
+    $box = fn ($id) => 'input[aria-label="Select row '.$id.'"]';
+    visit("/{$frontend}/picker-test")
+        ->assertChecked($box(1))->assertNotChecked($box(2))->uncheck($box(1))
+        ->click('Next')->assertChecked($box(3))
+        ->click('Previous')->assertNotChecked($box(1))
+        ->fill('input[type="search"]', 'Cy')->assertSee('Cy')->assertNotChecked($box(3))
+        ->assertNoJavaScriptErrors();
+})->with('frontends');

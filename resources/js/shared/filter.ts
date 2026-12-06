@@ -3,6 +3,7 @@ import type { CancelToken, Router } from '@inertiajs/core'
 import type {
   DataTableColumnValue,
   DataTableFilterControl,
+  FilterQueryValue,
   DataTableFiltersControl,
   DataTableRangeFilterControl,
   DataTableRangeFilterValue,
@@ -21,8 +22,40 @@ export interface FilterOptions {
   resetQuery: string[]
 }
 
-type Draft = Record<string, SelectValue | RangeValue>
+type Draft = Record<string, FilterQueryValue>
 const empty: Draft = {}
+
+function appendQuery(params: URLSearchParams, field: string, value: FilterQueryValue | undefined) {
+  if (value == null || value === '') return
+  if (Array.isArray(value)) {
+    const indexed = value.some((entry) => entry !== null && typeof entry === 'object')
+    value.forEach((entry, index) =>
+      appendQuery(params, field + '[' + (indexed ? index : '') + ']', entry),
+    )
+  } else if (typeof value === 'object') {
+    for (const [key, entry] of Object.entries(value))
+      appendQuery(params, field + '[' + key + ']', entry)
+  } else {
+    params.append(field, typeof value === 'boolean' ? String(Number(value)) : String(value))
+  }
+}
+
+function sameValue(a: FilterQueryValue | undefined, b: FilterQueryValue | undefined): boolean {
+  if (a === b) return true
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false
+  if (Array.isArray(a) || Array.isArray(b)) {
+    return (
+      Array.isArray(a) &&
+      Array.isArray(b) &&
+      a.length === b.length &&
+      a.every((v, i) => sameValue(v, b[i]))
+    )
+  }
+  return (
+    Object.keys(a).length === Object.keys(b).length &&
+    Object.keys(a).every((key) => Object.hasOwn(b, key) && sameValue(a[key], b[key]))
+  )
+}
 
 export function createFilter(router: Router, getOptions: () => FilterOptions) {
   let draft = empty
@@ -94,15 +127,7 @@ export function createFilter(router: Router, getOptions: () => FilterOptions) {
         for (const key of Array.from(target.searchParams.keys())) {
           if (key === field || key.startsWith(field + '[')) target.searchParams.delete(key)
         }
-        if (Array.isArray(value)) {
-          value.forEach((item) => target.searchParams.append(field + '[]', item))
-        } else if (value && typeof value === 'object') {
-          for (const [bound, limit] of Object.entries(value)) {
-            if (limit) target.searchParams.set(field + '[' + bound + ']', limit)
-          }
-        } else if (value !== null && value !== '') {
-          target.searchParams.set(field, value)
-        }
+        appendQuery(target.searchParams, field, value)
       }
       options.resetQuery.forEach((key) => target.searchParams.delete(key))
     }
@@ -197,7 +222,9 @@ function rangeControl(
 
   function read(current: Draft) {
     const range = Object.hasOwn(current, field) ? current[field] : value
-    return range && typeof range === 'object' && !Array.isArray(range) ? range : null
+    return range && typeof range === 'object' && !Array.isArray(range)
+      ? (range as RangeValue)
+      : null
   }
   const modelValue = read(draft)
   const operator = modelValue
@@ -267,13 +294,32 @@ export function tableControls(
 
   const definitions = table.filters ?? []
   const filters = definitions.map((definition): DataTableFilterControl => {
+    const selected = Object.hasOwn(draft, definition.field)
+      ? draft[definition.field]
+      : definition.value
+    if (definition.kind === 'custom') {
+      const { value, defaultValue = null, ...field } = definition
+      const applied =
+        selected != null &&
+        selected !== '' &&
+        !(Array.isArray(selected) && !selected.length) &&
+        !sameValue(selected, defaultValue)
+      return {
+        ...field,
+        applied,
+        modelValue: applied ? selected : defaultValue,
+        update: (next: FilterQueryValue) =>
+          update({ [field.field]: sameValue(next, defaultValue) ? null : next }),
+        clear: () => update({ [field.field]: null }),
+      }
+    }
     if ('inputType' in definition) return rangeControl(definition, snapshot, navigation)
 
     const { value, ...field } = definition
-    const selected = Object.hasOwn(draft, field.field) ? draft[field.field] : value
     return {
       ...field,
-      modelValue: typeof selected === 'string' || Array.isArray(selected) ? selected : null,
+      modelValue:
+        typeof selected === 'string' || Array.isArray(selected) ? (selected as SelectValue) : null,
       update: (next: SelectValue) => update({ [field.field]: next }),
       clear: () => update({ [field.field]: field.multiple ? [] : null }),
     }
@@ -283,7 +329,7 @@ export function tableControls(
     const fields: Draft = Object.fromEntries(
       definitions.map((filter) => [
         filter.field,
-        'multiple' in filter && filter.multiple ? [] : null,
+        filter.kind !== 'custom' && 'multiple' in filter && filter.multiple ? [] : null,
       ]),
     )
     for (const field of table.hiddenFilterFields ?? []) fields[field] = null
@@ -293,11 +339,13 @@ export function tableControls(
 
   const selection: DataTableFiltersControl = {
     filters,
-    applied: filters.some(({ modelValue }) =>
-      modelValue && typeof modelValue === 'object'
+    applied: filters.some((filter) => {
+      if ('applied' in filter) return filter.applied
+      const { modelValue } = filter
+      return modelValue && typeof modelValue === 'object'
         ? Object.values(modelValue).some(Boolean)
-        : modelValue !== null,
-    ),
+        : modelValue !== null
+    }),
     reset: () => resetFilters(),
   }
 

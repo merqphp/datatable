@@ -46,6 +46,7 @@ export function comparisonOptions(type: 'number' | 'date') {
 }
 
 export function filterSummary(filter: DataTableFilterControl): string {
+  if (filter.kind === 'custom') return filter.applied ? 'Applied' : ''
   if ('options' in filter) {
     const selected = selectedValues(filter)
     const labels = filter.options
@@ -64,4 +65,9 @@ export function filterSummary(filter: DataTableFilterControl): string {
   if (from) return `From ${from}`
   if (to) return `To ${to}`
   return ''
+}
+
+export type WorkloadValue = {
+  activity: string
+  projects: { min: string }
 }

@@ -11,6 +11,22 @@ export function emptySelection(scope: string): DataTableSelectionValue {
   return { mode: 'explicit', keys: [], scope }
 }
 
+export function initialSelection(
+  table: DataTableValue,
+  defaults?: readonly DataTableRowKey[] | DataTableSelectionValue,
+): DataTableSelectionValue {
+  const scope = table.selectionScope ?? ''
+  if (defaults && 'mode' in defaults) {
+    const snapshot =
+      defaults.mode === 'all'
+        ? { ...defaults, except: [...new Set(defaults.except)] }
+        : { ...defaults, keys: [...new Set(defaults.keys)] }
+    return currentSelection(table, snapshot)
+  }
+
+  return currentSelection(table, { mode: 'explicit', keys: [...new Set(defaults)], scope })
+}
+
 export function currentSelection(
   table: DataTableValue,
   value: DataTableSelectionValue,

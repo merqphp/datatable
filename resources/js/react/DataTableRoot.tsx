@@ -1,7 +1,12 @@
 import { rowSelectionFeature, tableFeatures, useTable } from '@tanstack/react-table'
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import type { DataTableCellValue, DataTableSelectionValue, DataTableRowValue } from '../shared'
-import { currentSelection, emptySelection, pageSelection, rowSelection } from '../shared/selection'
+import {
+  currentSelection,
+  initialSelection,
+  pageSelection,
+  rowSelection,
+} from '../shared/selection'
 import { tableControls } from '../shared/filter'
 import { parts } from './parts'
 import { DataTableContext } from './context'
@@ -14,11 +19,12 @@ export function DataTableRoot<ResourceValue = unknown>({
   table: value,
   reloadOnly,
   selection: controlledSelection,
+  defaultSelection,
   onSelectionChange,
   children,
 }: DataTableRootProps<ResourceValue>) {
   const [localSelection, setLocalSelection] = useState(() =>
-    emptySelection(value.selectionScope ?? ''),
+    initialSelection(value, defaultSelection),
   )
   const input = controlledSelection ?? localSelection
   const active = useMemo(() => currentSelection(value, input), [value, input])

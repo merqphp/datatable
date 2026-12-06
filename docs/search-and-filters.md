@@ -24,6 +24,15 @@ Search matches text anywhere in any of the listed attributes. Selecting **Open**
 
 Use `name('…')` to choose a filter’s URL parameter or `withQueryPrefix('orders_')` to keep two tables on the same page independent. For a domain-specific condition, pass `using()` a callback that takes the source and selected value and returns the constrained source.
 
+### Load select options when needed
+
+Pass a collection of value-to-label pairs directly, or provide a callback to load the choices when the filter is visible. The same choices validate the request and populate the picker.
+
+```php
+Select::make('Warehouse', 'warehouse_id')
+    ->options(fn () => Warehouse::query()->orderBy('name')->pluck('name', 'id'));
+```
+
 ## Boolean, number and date filters
 
 An order table can also offer a paid flag, a total amount and an order date. Add these definitions to the same table.
@@ -52,6 +61,25 @@ Open a number or date filter and choose a comparison.
 | Inside or outside an interval | Between, Not between | Between, Not between |
 
 **Between** includes both endpoints. **Not between** matches values strictly outside them. You can also enter just one endpoint. Dates compare whole calendar days. For example, **After July 20** starts on July 21, while **On or after July 20** includes all of July 20.
+
+A date interval whose start is after its end is ignored. Open-ended and same-day intervals are valid.
+
+### Filter an aggregate
+
+For a grouped Eloquent query, use `having()` to compare the aggregate before pagination. Every numeric operator is available, including open-ended ranges and **Not between**.
+
+```php
+use Illuminate\Support\Facades\DB;
+use Merq\DataTable\Filters\NumberRange;
+
+$query = Order::query()->selectRaw('customer_id, count(*) as orders_count')
+    ->groupBy('customer_id')->orderBy('customer_id');
+
+$table = Table::make($query)->keyBy('customer_id')
+    ->filter(NumberRange::make('Order count', 'orders_count')->having(DB::raw('count(*)')));
+```
+
+Use `->having()` without an argument on databases that accept a select alias in the HAVING clause. For a collection of precomputed rows, the filter compares the named attribute.
 
 ## Default constraint for an empty filter
 
@@ -149,6 +177,26 @@ const components = {
   'DataTable::Filters/DateRange': RangeFilter,
 }
 ```
+
+:::
+
+## Register an application-defined filter
+
+The playground’s **Workload** filter combines an activity choice and a minimum project count in one control. Define a local filter, add `Workload::make('Workload', 'workload')` to the table’s `filters()`, and register the component under the name returned by `component()`.
+
+<<< ../playground/app/Tables/Filters/Workload.php
+
+Use `resolve()` to validate submitted values and return `null` for an empty selection. Use `defaultValue()` for the widget’s starting model. For Workload that means “any activity” and a blank minimum. Calling `clear()` restores that model and removes the entire filter from the URL.
+
+Register `'App::Filters/Workload': WorkloadFilter` alongside the built-in controls above. The renderer receives `modelValue`, `update(value)`, `clear()` and `applied`. Pass the complete updated value to `update()`. Nested objects and lists travel with the filter, including on reload and browser Back.
+
+::: code-group
+
+<<< ../playground/resources/js/react/components/datatable/filters/WorkloadFilter.tsx [React]
+
+<<< ../playground/resources/js/vue/components/datatable/filters/WorkloadFilter.vue [Vue]
+
+<<< ../playground/resources/js/vue/components/datatable/filters/WorkloadFilter.vue [Vue + Reka UI]
 
 :::
 

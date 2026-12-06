@@ -104,6 +104,7 @@ interface FilterDefinition {
 }
 
 export interface DataTableSelectFilterValue extends FilterDefinition {
+  kind?: 'select'
   multiple: boolean
   options: { value: string; label: string }[]
   value: SelectValue
@@ -111,7 +112,7 @@ export interface DataTableSelectFilterValue extends FilterDefinition {
 
 export type RangeOperator = 'between' | 'notBetween' | 'eq' | 'lt' | 'lte' | 'gt' | 'gte'
 
-export interface RangeValue {
+export type RangeValue = {
   operator?: RangeOperator
   value?: string
   from?: string
@@ -119,11 +120,29 @@ export interface RangeValue {
 }
 
 export interface DataTableRangeFilterValue extends FilterDefinition {
+  kind?: 'range'
   inputType: 'number' | 'date'
   value: RangeValue | null
 }
 
-export type DataTableFilterValue = DataTableSelectFilterValue | DataTableRangeFilterValue
+export type FilterQueryValue =
+  | string
+  | number
+  | boolean
+  | null
+  | FilterQueryValue[]
+  | { [key: string]: FilterQueryValue | undefined }
+
+export interface DataTableCustomFilterValue extends FilterDefinition {
+  kind: 'custom'
+  value: FilterQueryValue
+  defaultValue?: FilterQueryValue
+}
+
+export type DataTableFilterValue =
+  | DataTableSelectFilterValue
+  | DataTableRangeFilterValue
+  | DataTableCustomFilterValue
 
 export interface DataTableSelectFilterControl extends Omit<DataTableSelectFilterValue, 'value'> {
   modelValue: SelectValue
@@ -151,7 +170,18 @@ export interface DataTableRangeFilterControl extends Omit<DataTableRangeFilterVa
   to: RangeInputProps
 }
 
-export type DataTableFilterControl = DataTableSelectFilterControl | DataTableRangeFilterControl
+export interface DataTableCustomFilterControl<Value = FilterQueryValue> extends FilterDefinition {
+  kind: 'custom'
+  modelValue: Value | null
+  applied: boolean
+  update: (value: Value | null) => void
+  clear: () => void
+}
+
+export type DataTableFilterControl =
+  | DataTableSelectFilterControl
+  | DataTableRangeFilterControl
+  | DataTableCustomFilterControl
 
 export interface DataTableSearchControl {
   modelValue: string

@@ -210,3 +210,26 @@ it('shows dependent date controls and clears a previously selected hidden date',
         ->assertPresent('th:has-text("Verified on")')
         ->assertNoJavaScriptErrors();
 })->with('frontends')->with(['eloquent', 'scout', 'collection']);
+
+it('restores, edits and clears an application-defined structured filter', function (string $frontend, string $source) {
+    User::factory()->create(['name' => 'Ada', 'active' => true, 'projects' => 0]);
+    User::factory()->create(['name' => 'Bea', 'active' => true, 'projects' => 4]);
+    User::factory()->create(['name' => 'Cy', 'active' => false, 'projects' => 9]);
+    $trigger = 'button[data-filter="workload"]';
+    $minimum = '[role="dialog"] input[type="number"]';
+    $activity = '[role="dialog"] select';
+
+    visit("/{$frontend}/users/{$source}?prefixed=1&keep=yes&users_workload[activity]=active&users_workload[projects][min]=3")
+        ->assertPresent('tbody td:text-is("Bea")')->assertMissing('tbody td:text-is("Ada")')->assertMissing('tbody td:text-is("Cy")')
+        ->click($trigger)->assertValue($minimum, '3')->assertValue($activity, 'active')
+        ->fill($minimum, '0')->assertPresent('tbody td:text-is("Ada")')->assertMissing('tbody td:text-is("Cy")')
+        ->assertScript('new URL(location.href).searchParams.get("users_workload[projects][min]") === "0"')
+        ->keys($minimum, 'Escape')
+        ->click('Clear filters')->assertPresent('tbody td:text-is("Cy")')->assertDontSee('Clear filters')
+        ->assertQueryStringHas('keep', 'yes')
+        ->assertScript('!Array.from(new URL(location.href).searchParams.keys()).some(key => key.startsWith("users_workload"))')
+        ->click($trigger)->assertValue($activity, 'any')->assertValue($minimum, '')
+        ->keys($minimum, 'Escape')->back()
+        ->assertMissing('tbody td:text-is("Cy")')->click($trigger)->assertValue($minimum, '0')
+        ->click('Clear selection')->assertPresent('tbody td:text-is("Cy")')->assertNoJavaScriptErrors();
+})->with('frontends')->with(['eloquent', 'scout', 'collection']);

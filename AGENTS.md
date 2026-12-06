@@ -33,7 +33,3 @@ These rules apply throughout the repository, including the package, playground, 
 
 - Keep package components headless and free of visual styles. The consumer owns their appearance, including how cell values such as text are rendered.
 - Style playground consumer components with Tailwind utilities. Avoid custom CSS and Vue `<style>` blocks when the styling can be expressed with Tailwind.
-
-## Data table scope
-
-- Until the user reopens them, exclude enum and model filters, built-in column types, column appearance settings, visual variants, installation of the example table, and Scout cursor pagination from implementation work and future feature-gap reports.

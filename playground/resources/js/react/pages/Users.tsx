@@ -1,10 +1,18 @@
 import { Head, router } from '@inertiajs/react'
-import type { DataTableValue } from '@merq/datatable/react'
+import type { DataTableRootProps, DataTableValue } from '@merq/datatable/react'
 import { frontends, sources, type Source } from '../../examples'
 import type { User } from '../../types'
 import DataTable from '../components/datatable/DataTable'
 
-export default function Users({ users, source }: { users: DataTableValue<User>; source: Source }) {
+export default function Users({
+  users,
+  source,
+  defaultSelection,
+}: {
+  users: DataTableValue<User>
+  source: Source
+  defaultSelection?: DataTableRootProps['defaultSelection']
+}) {
   return (
     <main className="mx-auto max-w-7xl space-y-6 p-6 text-gray-950">
       <Head title="Users — React" />
@@ -46,7 +54,12 @@ export default function Users({ users, source }: { users: DataTableValue<User>; 
         </button>
       </div>
 
-      <DataTable table={users} reloadOnly={['users']} aria-label="Users" />
+      <DataTable
+        table={users}
+        defaultSelection={defaultSelection}
+        reloadOnly={['users']}
+        aria-label="Users"
+      />
     </main>
   )
 }

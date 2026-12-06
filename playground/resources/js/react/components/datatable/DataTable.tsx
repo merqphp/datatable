@@ -1,4 +1,4 @@
-import { DataTableRoot, type DataTableValue } from '@merq/datatable/react'
+import { DataTableRoot, type DataTableRootProps, type DataTableValue } from '@merq/datatable/react'
 import type { ComponentProps } from 'react'
 import DataTableToolbar from './DataTableToolbar'
 import DataTableHeader from './DataTableHeader'
@@ -10,17 +10,19 @@ import DataTablePagination from './DataTablePagination'
 interface DataTableProps<ResourceValue> extends Omit<ComponentProps<'table'>, 'children'> {
   table: DataTableValue<ResourceValue>
 
+  defaultSelection?: DataTableRootProps['defaultSelection']
   reloadOnly?: string[]
 }
 
 export default function DataTable<ResourceValue = unknown>({
   table,
   className,
+  defaultSelection,
   reloadOnly,
   ...props
 }: DataTableProps<ResourceValue>) {
   return (
-    <DataTableRoot table={table} reloadOnly={reloadOnly}>
+    <DataTableRoot table={table} defaultSelection={defaultSelection} reloadOnly={reloadOnly}>
       {({ columns, rows }) => (
         <>
           <DataTableToolbar />

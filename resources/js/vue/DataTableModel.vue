@@ -7,7 +7,12 @@ import { rowSelectionFeature, tableFeatures, useTable } from '@tanstack/vue-tabl
 import { computed, shallowRef, onScopeDispose, watch } from 'vue'
 import type { DataTableCellValue, DataTableSelectionValue, DataTableRowValue } from '../shared'
 import { provideDataTableContext } from './context'
-import { currentSelection, emptySelection, pageSelection, rowSelection } from '../shared/selection'
+import {
+  currentSelection,
+  initialSelection,
+  pageSelection,
+  rowSelection,
+} from '../shared/selection'
 import { tableControls } from '../shared/filter'
 import { useFilter } from './useFilter'
 import type { DataTableRootProps, DataTableRootSlotProps } from './types'
@@ -21,7 +26,7 @@ defineSlots<{
 }>()
 
 const emit = defineEmits<{ 'update:selection': [value: DataTableSelectionValue] }>()
-const localSelection = shallowRef(emptySelection(props.table.selectionScope ?? ''))
+const localSelection = shallowRef(initialSelection(props.table, props.defaultSelection))
 const input = computed(() => props.selection ?? localSelection.value)
 const active = computed(() => currentSelection(props.table, input.value))
 function change(next: DataTableSelectionValue) {

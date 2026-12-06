@@ -9,6 +9,8 @@ use LogicException;
 
 abstract class Range extends Filter
 {
+    protected const CONTROL = 'range';
+
     private const COMPARISONS = [
         'eq' => '=', 'lt' => '<', 'lte' => '<=', 'gt' => '>', 'gte' => '>=',
     ];

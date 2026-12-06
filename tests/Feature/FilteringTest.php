@@ -4,6 +4,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Schema;
+use Inertia\PropertyContext;
 use Merq\DataTable\Filters\Select;
 use Merq\DataTable\Table;
 use Merq\DataTable\Tests\Fixtures\Models\Customer;
@@ -66,4 +67,29 @@ it('accepts table-defined filters and custom constraints while preserving source
 
     expect($table->getResult(Request::create('/?stock=yes&search=BX'))->items->keys()->all())->toBe(['second'])
         ->and($table->getResult(Request::create('/'))->items)->toHaveCount(3);
+});
+
+it('resolves lazy select choices once per visible request for validation and rendering', function () {
+    $calls = 0;
+    $key = 'first';
+    $filter = Select::make('Team', 'team')->options(function () use (&$calls, &$key) {
+        $calls++;
+
+        return collect([$key => strtoupper($key)]);
+    });
+    $table = Table::make([['team' => 'first'], ['team' => 'second']])->filter($filter);
+    $render = fn ($key) => $table->toInertiaProperty(new PropertyContext('table', [], Request::create('/?team='.$key)));
+    $filter->displayWhen(false);
+    expect($render('first')['rows'])->toHaveCount(2)->and($calls)->toBe(0);
+    $filter->displayWhen(true);
+    expect($render('first')['rows'])->toHaveCount(1)->and($calls)->toBe(1);
+    $key = 'second';
+    $result = $render('first');
+    expect($result['filters'][0]['options'])->toBe([['value' => 'second', 'label' => 'SECOND']])
+        ->and($result['filters'][0]['value'])->toBeNull()
+        ->and($result['rows'])->toHaveCount(2)
+        ->and($calls)->toBe(2);
+
+    $filter->options(collect(['first' => 'First']));
+    expect($render('first')['filters'][0]['value'])->toBe('first')->and($calls)->toBe(2);
 });

@@ -14,6 +14,8 @@ abstract class Filter
 {
     use HasDisplayCondition;
 
+    protected const CONTROL = 'custom';
+
     /**
      * Unprefixed name used in requests and filter dependencies.
      */
@@ -92,6 +94,15 @@ abstract class Filter
         return $this->fallback;
     }
 
+    /**
+     * Initial model for a custom widget when its query field is absent or cleared.
+     * Return null from resolve() when the input represents this empty state.
+     */
+    public function defaultValue(): string|array|null
+    {
+        return null;
+    }
+
     abstract public function component(): string;
 
     /**
@@ -136,11 +147,13 @@ abstract class Filter
     public function toView(string $field, string|array|null $value): array
     {
         return [
+            'kind' => static::CONTROL,
             'name' => $this->name,
             'field' => $field,
             'title' => $this->title,
             'component' => $this->component(),
             'value' => $value,
+            ...(($default = $this->defaultValue()) !== null ? ['defaultValue' => $default] : []),
         ];
     }
 }

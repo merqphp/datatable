@@ -41,7 +41,9 @@ Inside the table, use the root slot’s `selection` or call `useDataTableSelecti
 
 `selection.value` is the complete, serializable selection to pass to your application. It contains a table scope and either explicit `keys` or `mode: 'all'` with an `except` list. Use `selectPage()`, `selectAll()` and `clear()` for the three popover commands. Use `toggle(key)` or `togglePage()` when a checkbox should preserve selections outside that row or page. `pageSelected` describes the visible page. `allSelected` means every matching record is selected with no exceptions.
 
-The root manages selection by default. To own it in a parent, use `selection` and `onSelectionChange` in React or `v-model:selection` in Vue. Store a `DataTableSelectionValue`. To preselect specific rows, initialize it with `{ mode: 'explicit', keys: [...], scope: table.selectionScope! }` on a selectable table.
+To open a picker with rows already checked, pass `defaultSelection={[12, 27]}` to the React root or `:default-selection="[12, 27]"` in either Vue variant. The root reads those keys once on mount and manages subsequent edits. Keys can refer to later pages. Disabled rows are skipped when loaded, and changing the filter scope clears the selection. You can also pass a saved `DataTableSelectionValue` for the current scope.
+
+To own the selection in a parent, use `selection` and `onSelectionChange` in React or `v-model:selection` in Vue. Store a `DataTableSelectionValue`. To preselect specific rows, initialize it with `{ mode: 'explicit', keys: [...], scope: table.selectionScope! }` on a selectable table.
 
 ## Resolve selected records in Laravel
 

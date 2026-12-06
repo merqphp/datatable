@@ -3,6 +3,7 @@
 namespace App\Tables;
 
 use App\Tables\Columns\Email;
+use App\Tables\Filters\Workload;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -62,6 +63,7 @@ class UserTable extends Table
                 }),
             DateRange::make('Verified on', 'email_verified_at')->name('verified_on')->displayWhen(self::showVerificationDate(...)),
             NumberRange::make('Projects', 'projects'),
+            Workload::make('Workload', 'workload'),
             DateRange::make('Joined', 'created_at')->name('joined'),
         ];
     }

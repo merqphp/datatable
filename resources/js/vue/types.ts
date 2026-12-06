@@ -3,6 +3,7 @@ import type {
   DataTableCellValue,
   DataTableColumnValue,
   DataTableSelectionValue,
+  DataTableRowKey,
   DataTableRowValue,
   DataTableValue,
 } from '../shared'
@@ -22,6 +23,7 @@ export interface DataTableCellContentProps {
 export interface DataTableRootProps<ResourceValue = unknown> {
   table: DataTableValue<ResourceValue>
   selection?: DataTableSelectionValue
+  defaultSelection?: readonly DataTableRowKey[] | DataTableSelectionValue
 
   /**
    * Inertia properties to reload, or all properties when omitted.

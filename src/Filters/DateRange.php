@@ -6,6 +6,13 @@ use DateTimeInterface;
 
 class DateRange extends Range
 {
+    public function resolve(mixed $input): ?array
+    {
+        $range = parent::resolve($input);
+
+        return isset($range['from'], $range['to']) && $range['from'] > $range['to'] ? null : $range;
+    }
+
     public function component(): string
     {
         return 'DataTable::Filters/DateRange';

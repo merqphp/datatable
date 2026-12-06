@@ -7,6 +7,7 @@ import type {
   DataTableRootSlotProps,
   DataTableRowSlotProps,
   DataTableSelectionValue,
+  DataTableRowKey,
   DataTableRowValue,
   DataTableValue,
   DataTablePaginationSlotProps,
@@ -28,6 +29,7 @@ export interface DataTableCellContentProps {
 export interface DataTableRootProps<ResourceValue = unknown> {
   table: DataTableValue<ResourceValue>
   selection?: DataTableSelectionValue
+  defaultSelection?: readonly DataTableRowKey[] | DataTableSelectionValue
   onSelectionChange?: (selection: DataTableSelectionValue) => void
 
   /**

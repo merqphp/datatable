@@ -5,6 +5,7 @@ namespace Merq\DataTable;
 use LogicException;
 use Merq\DataTable\Filters\Filter;
 use Merq\DataTable\Filters\Search;
+use Merq\DataTable\Filters\Select;
 
 class FilterState
 {
@@ -52,13 +53,24 @@ class FilterState
 
         if (! array_key_exists($name, $this->values)) {
             $input = $this->query[$this->prefix.$name] ?? null;
-            $filter = $this->definitions[$name];
+            $filter = $this->definition($name);
             $this->values[$name] = $filter instanceof Search
                 ? (is_string($input) ? trim($input) : '')
                 : $filter->resolve($input);
         }
 
         return $this->values[$name];
+    }
+
+    private function definition(string $name): Filter|Search
+    {
+        $filter = $this->definitions[$name];
+
+        if ($filter instanceof Select) {
+            $this->definitions[$name] = $filter->withResolvedOptions();
+        }
+
+        return $this->definitions[$name];
     }
 
     /**
@@ -118,7 +130,7 @@ class FilterState
     {
         foreach ($this->definitions as $name => $filter) {
             if ($this->isVisible($name)) {
-                yield $name => $filter;
+                yield $name => $this->definition($name);
             }
         }
     }

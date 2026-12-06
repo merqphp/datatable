@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Merq\DataTable\Filters\Boolean;
 use Merq\DataTable\Filters\DateRange;
@@ -60,3 +61,40 @@ it('applies inclusive, open-ended and combined ranges on each source', function 
             ->and($ids([$key => ['operator' => 'unknown', ...$bounds]]))->toBe([1, 2, 3, 4]);
     }
 })->with(['eloquent', 'collection', 'array']);
+
+it('rejects reversed date intervals and accepts same-day and open bounds', function () {
+    $filter = DateRange::make('Joined', 'joined');
+    foreach (['between', 'notBetween'] as $operator) {
+        expect($filter->resolve(['operator' => $operator, 'from' => '2026-12-10', 'to' => '2026-12-01']))->toBeNull()
+            ->and($filter->resolve(['operator' => $operator, 'from' => '2026-12-10', 'to' => '2026-12-10']))->not->toBeNull()
+            ->and($filter->resolve(['operator' => $operator, 'from' => '2026-12-10']))->not->toBeNull();
+    }
+});
+
+it('filters grouped Eloquent aggregates before counting and paginating', function (bool $expression) {
+    Schema::create('customers', function (Blueprint $table) {
+        $table->id();
+        $table->integer('team');
+        $table->decimal('amount');
+    });
+    Customer::query()->insert([
+        ['team' => 1, 'amount' => 1], ['team' => 1, 'amount' => 1.5],
+        ['team' => 2, 'amount' => 5], ['team' => 3, 'amount' => 8],
+    ]);
+    $table = Table::make(Customer::query()->selectRaw('team, sum(amount) as total')->groupBy('team')->orderBy('team'))
+        ->filter(NumberRange::make('Total', 'total')->having($expression ? DB::raw('sum(amount)') : true))->perPageOptions([1]);
+    foreach ([
+        [['operator' => 'eq', 'value' => '2.5'], 1, 1],
+        [['operator' => 'gte', 'value' => '5'], 2, 2],
+        [['operator' => 'gt', 'value' => '5'], 1, 3],
+        [['operator' => 'lt', 'value' => '5'], 1, 1],
+        [['operator' => 'lte', 'value' => '5'], 2, 1],
+        [['from' => '2.5', 'to' => '5'], 2, 1],
+        [['operator' => 'notBetween', 'from' => '2.5', 'to' => '5'], 1, 3],
+        [['operator' => 'notBetween', 'to' => '5'], 1, 3],
+    ] as [$value, $total, $firstTeam]) {
+        $result = $table->getResult(Request::create('/', 'GET', ['total' => $value]));
+        expect($result->pagination->total)->toBe($total)
+            ->and($result->items->first()->team)->toBe($firstTeam);
+    }
+})->with([false, true]);
