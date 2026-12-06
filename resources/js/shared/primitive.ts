@@ -1,3 +1,4 @@
+import { submitPageNumber } from './pagination'
 import { updateSearchFromInput } from './filter'
 import { definePrimitive } from '@ui-sdk/core'
 import type {
@@ -6,23 +7,14 @@ import type {
   DataTableSearchControl,
 } from './types'
 
-export type PageDestination = 'prevPageUrl' | 'nextPageUrl'
-
-export function paginationButtonState(
-  pagination: DataTablePaginationValue,
-  destination: PageDestination,
-  disabled = false,
-) {
-  const href = pagination[destination]
-  return { pagination, href, disabled: disabled || !href }
-}
-
 export const tableElements = {
   heading: 'th',
   row: 'tr',
   cell: 'td',
   pagination: 'nav',
   'page-button': 'button',
+  'go-to-page': 'form',
+  'page-input': 'input',
   sorting: 'button',
   'search-input': 'input',
   'clear-filter-button': 'button',
@@ -64,13 +56,38 @@ export const tablePrimitive = definePrimitive({
         },
       },
     }),
+    'go-to-page': slot<{
+      pagination: DataTablePaginationValue | null
+      visit: (url: string) => void
+    }>({
+      props: { id: 'id', pagination: 'value', visit: 'action' },
+      present: (_, { props }) => props.pagination?.mode === 'page' && props.pagination.lastPage > 1,
+      on: { submit: (event, { props }) => submitPageNumber(event, props.pagination, props.visit) },
+    }),
+    'page-input': slot<{ pagination: DataTablePaginationValue | null }>({
+      props: { id: 'id', pagination: 'value' },
+      present: (_, { props }) => props.pagination?.mode === 'page' && props.pagination.lastPage > 1,
+      attrs: (_, { props }) => ({
+        type: 'number',
+        name: props.pagination?.pageName,
+        required: '',
+        min: '1',
+        max: props.pagination?.mode === 'page' ? String(props.pagination.lastPage) : undefined,
+        step: '1',
+      }),
+    }),
     'page-button': slot<{
       target: string | null
       unavailable: boolean
       visit: (url: string) => void
     }>({
       // Each mounted button needs its own part so clicks read its own destination.
-      props: { id: 'id', target: 'value', unavailable: 'boolean', visit: 'action' },
+      props: {
+        id: 'id',
+        target: 'value',
+        unavailable: 'boolean',
+        visit: 'action',
+      },
       attrs: (_, { props }) => ({
         type: 'button',
         disabled: props.unavailable ? '' : undefined,

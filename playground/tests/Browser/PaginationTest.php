@@ -43,6 +43,12 @@ it('paginates each source through Inertia and resets the page when its size chan
         ->assertSee('User 01')
         ->assertButtonDisabled('Previous')
         ->assertQueryStringHas('page', '1')
+        ->assertButtonDisabled('First')
+        ->click('Last')
+        ->assertSee('Page 3 of 3')
+        ->assertButtonDisabled('Last')
+        ->click('First')
+        ->assertSee('Page 1 of 3')
         ->click('Next')
         ->assertSee('Page 2 of 3');
 
@@ -123,5 +129,87 @@ it('returns to an available page after its last row is deleted', function (strin
         ->assertSee('Page 2 of 2')
         ->assertCount('tbody > tr', 2)
         ->assertButtonDisabled('Next')
+        ->assertNoJavaScriptErrors();
+})->with('frontends');
+
+it('navigates cursor results and resets only its own cursor on table changes', function (string $frontend) {
+    User::factory()->count(5)->sequence(
+        fn ($sequence) => ['name' => 'User '.($sequence->index + 1)],
+    )->create();
+
+    $page = visit("/{$frontend}/users?pagination=cursor&prefixed=1&users_limit=2&cursor=other")
+        ->assertSee('User 1')
+        ->assertButtonDisabled('Previous')
+        ->assertMissing('nav[aria-label="Table pagination"] button:has-text("First")')
+        ->assertMissing('input[aria-label="Page number"]')
+        ->assertMissing('nav[aria-label="Table pagination"] button:has-text("Go to")')
+        ->assertDontSee('Page 1 of')
+        ->assertDontSee('of 5 rows')
+        ->click('Next')
+        ->assertSee('User 3')
+        ->click('Next')
+        ->assertSee('User 5')
+        ->assertButtonDisabled('Next')
+        ->click('Previous')
+        ->assertSee('User 3');
+
+    $page->click('th button:has-text("Name")')
+        ->assertSee('User 1')
+        ->assertQueryStringMissing('users_cursor')
+        ->click('Next')
+        ->assertSee('User 3')
+        ->fill('input[type="search"]', 'User 5')
+        ->assertSee('User 5')
+        ->assertQueryStringMissing('users_cursor')
+        ->assertButtonDisabled('Previous')
+        ->fill('input[type="search"]', '')
+        ->assertSee('User 1')
+        ->click('Next')
+        ->assertSee('User 3')
+        ->select('select[aria-label="Rows per page"]', '5')
+        ->assertSee('User 1')
+        ->assertCount('tbody > tr', 5)
+        ->assertQueryStringMissing('users_cursor')
+        ->assertQueryStringHas('cursor', 'other')
+        ->assertNoJavaScriptErrors();
+})->with('frontends');
+
+it('jumps to numbered pages and preserves the filtered URL and browser history', function (string $frontend) {
+    User::factory()->count(40)->sequence(
+        fn ($sequence) => ['name' => sprintf('User %02d', $sequence->index + 1), 'team' => 'Design'],
+    )->create();
+
+    $input = 'input[aria-label="Page number"]';
+    $trigger = 'nav[aria-label="Table pagination"] button:has-text("Go to")';
+    $page = visit("/{$frontend}/users?prefixed=1&users_limit=2&users_team[]=Design&users_sort_by=name&users_sort_direction=asc&page=9")
+        ->assertSee('Page 1 of 20')
+        ->assertMissing($input)
+        ->keys($trigger, 'Enter')
+        ->assertScript('document.activeElement.getAttribute("aria-label")', 'Page number')
+        ->keys($input, 'Escape')
+        ->assertScript('document.activeElement.textContent.trim()', 'Go to')
+        ->assertMissing($input)
+        ->click($trigger)
+        ->fill($input, '4')
+        ->click('button[type="submit"]:has-text("Go")')
+        ->assertMissing($input)
+        ->assertSee('User 07')
+        ->assertSee('Page 4 of 20')
+        ->assertQueryStringHas('users_page', '4');
+
+    $page->click($trigger)->fill($input, '21')->keys($input, 'Enter')
+        ->assertSee('Page 4 of 20')
+        ->assertScript("document.querySelector('input[aria-label=\"Page number\"]').validity.rangeOverflow")
+        ->fill($input, '12')->keys($input, 'Enter')
+        ->assertSee('User 23')
+        ->assertSee('Page 12 of 20')
+        ->assertMissing($input)
+        ->assertQueryStringHas('users_page', '12')
+        ->assertQueryStringHas('page', '9')
+        ->assertQueryStringHas('users_sort_by', 'name')
+        ->assertScript('new URLSearchParams(location.search).get("users_team[0]") ?? new URLSearchParams(location.search).get("users_team[]")', 'Design')
+        ->back()
+        ->assertSee('Page 4 of 20')
+        ->assertSee('User 07')
         ->assertNoJavaScriptErrors();
 })->with('frontends');

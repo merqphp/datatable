@@ -395,125 +395,25 @@ The example keeps the column headings visible. Its `DataTableClearFilterButton` 
 
 ## Pagination footer
 
-The footer shows which part of the result set is visible. Readers can move between pages or change how many records they see at once.
+Use `DataTablePaginationStatus` for the visible row range or page count. First and Last take the reader directly to either end of a numbered result set. At either end, the corresponding navigation buttons are disabled.
+
+When there are multiple numbered pages, **Go to** opens a popover with a page-number field. Press Enter or choose **Go** to jump while keeping the current filters and sort order. Escape dismisses the popover. In the examples, the input and submit button use the form’s ID so they also work when the popover renders outside `DataTableGoToPage`.
+
+With an Eloquent query, enable cursor pagination to browse large result sets without a total count:
+
+```php
+$table = Table::make($query)->cursorPaginate()->perPageOptions([10, 25, 50]);
+```
+
+Sort by non-null columns. If you use `select()`, include the sort columns and the model's primary key. The table uses that key to break ties. The same footer works in both modes. In cursor mode, only Previous, Next and the page-size selector appear. Changing the search, filters, sort or page size starts at the beginning of the new results.
 
 ::: code-group
 
-```tsx [React]
-import {
-  DataTablePagination as Pagination,
-  DataTablePerPage,
-  DataTablePaginationPrevious,
-  DataTablePaginationNext,
-} from '@merq/datatable/react'
+<<< ../playground/resources/js/react/components/datatable/DataTablePagination.tsx [React]
 
-export default function DataTablePagination() {
-  return (
-    <Pagination aria-label="Table pagination">
-      {({ pagination }) => (
-        <>
-          <p>
-            {pagination.from ?? 0}–{pagination.to ?? 0} of {pagination.total} rows
-          </p>
-          <DataTablePerPage>
-            {({ modelValue, options, update }) => (
-              <label>
-                Rows per page
-                <select value={modelValue} onChange={(event) => update(Number(event.target.value))}>
-                  {options.map((option) => (
-                    <option key={option} value={option}>
-                      {option}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-          </DataTablePerPage>
-          <span>
-            Page {pagination.currentPage} of {pagination.lastPage}
-          </span>
-          <DataTablePaginationPrevious render={<button />}>Previous</DataTablePaginationPrevious>
-          <DataTablePaginationNext render={<button />}>Next</DataTablePaginationNext>
-        </>
-      )}
-    </Pagination>
-  )
-}
-```
+<<< ../playground/resources/js/vue/components/datatable/DataTablePagination.vue [Vue]
 
-```vue [Vue]
-<template>
-  <Pagination aria-label="Table pagination" v-slot="{ pagination }">
-    <p>{{ pagination.from ?? 0 }}–{{ pagination.to ?? 0 }} of {{ pagination.total }} rows</p>
-    <DataTablePerPage v-slot="{ modelValue, options, update }">
-      <label>
-        Rows per page
-        <select
-          :value="modelValue"
-          @change="update(Number(($event.target as HTMLSelectElement).value))"
-        >
-          <option v-for="option in options" :value="option">{{ option }}</option>
-        </select>
-      </label>
-    </DataTablePerPage>
-    <span>Page {{ pagination.currentPage }} of {{ pagination.lastPage }}</span>
-    <DataTablePaginationPrevious>
-      <template #render="{ props }">
-        <button v-bind="props">Previous</button>
-      </template>
-    </DataTablePaginationPrevious>
-    <DataTablePaginationNext>
-      <template #render="{ props }">
-        <button v-bind="props">Next</button>
-      </template>
-    </DataTablePaginationNext>
-  </Pagination>
-</template>
-
-<script setup lang="ts">
-import {
-  DataTablePagination as Pagination,
-  DataTablePerPage,
-  DataTablePaginationPrevious,
-  DataTablePaginationNext,
-} from '@merq/datatable/vue'
-</script>
-```
-
-```vue [Vue + Reka UI]
-<template>
-  <Pagination aria-label="Table pagination" v-slot="{ pagination }">
-    <p>{{ pagination.from ?? 0 }}–{{ pagination.to ?? 0 }} of {{ pagination.total }} rows</p>
-    <DataTablePerPage v-slot="{ modelValue, options, update }">
-      <label>
-        Rows per page
-        <select
-          :value="modelValue"
-          @change="update(Number(($event.target as HTMLSelectElement).value))"
-        >
-          <option v-for="option in options" :value="option">{{ option }}</option>
-        </select>
-      </label>
-    </DataTablePerPage>
-    <span>Page {{ pagination.currentPage }} of {{ pagination.lastPage }}</span>
-    <DataTablePaginationPrevious as-child>
-      <button>Previous</button>
-    </DataTablePaginationPrevious>
-    <DataTablePaginationNext as-child>
-      <button>Next</button>
-    </DataTablePaginationNext>
-  </Pagination>
-</template>
-
-<script setup lang="ts">
-import {
-  DataTablePagination as Pagination,
-  DataTablePerPage,
-  DataTablePaginationPrevious,
-  DataTablePaginationNext,
-} from '@merq/datatable/vue/reka'
-</script>
-```
+<<< ../playground/resources/js/vue/components/reka/DataTablePagination.vue [Vue + Reka UI]
 
 :::
 

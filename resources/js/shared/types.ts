@@ -35,40 +35,35 @@ export interface DataTableRowValue<ResourceValue = unknown> {
   resource?: ResourceValue | null
 }
 
-export interface DataTablePaginationValue {
-  /**
-   * Current page, starting at one.
-   */
-  currentPage: number
-
-  /**
-   * Last available page, including an empty first page.
-   */
-  lastPage: number
+interface PaginationNavigation {
   perPage: number
-
-  /**
-   * Allowed page sizes, or an empty list for a fixed size.
-   */
   perPageOptions: number[]
-  total: number
-
-  /**
-   * First displayed row number, or null for an empty source.
-   */
-  from: number | null
-
-  /**
-   * Last displayed row number, or null for an empty source.
-   */
-  to: number | null
   pageName: string
   perPageName: string
-  firstPageUrl: string | null
   prevPageUrl: string | null
   nextPageUrl: string | null
+}
+
+export interface DataTableNumberedPaginationValue extends PaginationNavigation {
+  mode: 'page'
+  currentPage: number
+  lastPage: number
+  total: number
+  from: number | null
+  to: number | null
+  firstPageUrl: string | null
   lastPageUrl: string | null
 }
+
+export interface DataTableCursorPaginationValue extends PaginationNavigation {
+  mode: 'cursor'
+  firstPageUrl?: never
+  lastPageUrl?: never
+}
+
+export type DataTablePaginationValue =
+  | DataTableNumberedPaginationValue
+  | DataTableCursorPaginationValue
 
 export type SelectValue = string | string[] | null
 

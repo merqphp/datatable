@@ -42,15 +42,16 @@ it('paginates Eloquent by default only when Inertia resolves the property', func
         ->assertJsonPath('props.customers.rows.0.key', 31)
         ->assertJsonPath('props.customers.rows.24.key', 55)
         ->assertJsonPath('props.customers.pagination', [
-            'currentPage' => 2,
-            'lastPage' => 3,
+            'mode' => 'page',
+            'pageName' => 'page',
+            'perPageName' => 'limit',
             'perPage' => 25,
             'perPageOptions' => [25, 50, 100],
+            'currentPage' => 2,
+            'lastPage' => 3,
             'total' => 55,
             'from' => 26,
             'to' => 50,
-            'pageName' => 'page',
-            'perPageName' => 'limit',
             'firstPageUrl' => 'http://localhost/customers?page=1&search=kept&limit=25',
             'prevPageUrl' => 'http://localhost/customers?page=1&search=kept&limit=25',
             'nextPageUrl' => 'http://localhost/customers?page=3&search=kept&limit=25',
@@ -225,4 +226,61 @@ it('rejects invalid page size configuration', function () {
     expect(fn () => Table::make([])->defaultPerPage(0))->toThrow(InvalidArgumentException::class)
         ->and(fn () => Table::make([])->perPageOptions([25, -1]))->toThrow(InvalidArgumentException::class)
         ->and(fn () => Table::make([])->perPageOptions(['25']))->toThrow(InvalidArgumentException::class);
+});
+
+it('navigates by scoped cursors in both directions without counting rows or skipping tied sort values', function () {
+    Customer::query()->update(['name' => 'Same']);
+    $builder = Customer::query()->where('id', '<=', 5);
+    $table = Table::make($builder)->cursorPaginate()->perPageOptions([2])->withQueryPrefix('people_')
+        ->withColumns([Text::make('Name')->name('name')->sortable()]);
+    Route::get('/customers', fn () => Inertia::render('Customers', ['customers' => $table]));
+    $fetch = fn (string $url) => $this->get($url, ['X-Inertia' => 'true'])->assertOk()->json('props.customers');
+
+    DB::enableQueryLog();
+    $first = $fetch('/customers?people_sort_by=name&people_sort_direction=desc&cursor=other');
+    $second = $fetch($first['pagination']['nextPageUrl']);
+    $third = $fetch($second['pagination']['nextPageUrl']);
+    $back = $fetch($third['pagination']['prevPageUrl']);
+    $start = $fetch($back['pagination']['prevPageUrl']);
+
+    expect(array_column($first['rows'], 'key'))->toBe([1, 2])
+        ->and(array_column($second['rows'], 'key'))->toBe([3, 4])
+        ->and(array_column($third['rows'], 'key'))->toBe([5])
+        ->and($back['rows'])->toBe($second['rows'])
+        ->and($start['rows'])->toBe($first['rows'])
+        ->and($first['pagination']['mode'])->toBe('cursor')
+        ->and($first['pagination'])->not->toHaveKeys(['total', 'lastPage', 'currentPage'])
+        ->and($first['pagination']['prevPageUrl'])->toBeNull()
+        ->and($third['pagination']['nextPageUrl'])->toBeNull()
+        ->and($first['pagination']['nextPageUrl'])->toContain('people_cursor=', 'cursor=other')
+        ->and($builder->getQuery()->orders)->toBeNull();
+    $queries = DB::getQueryLog();
+    expect($queries)->toHaveCount(5)
+        ->and(strtolower(implode(' ', array_column($queries, 'query'))))->not->toContain('count(', 'offset');
+});
+
+it('recovers the first cursor page when a bookmark is invalid or its remaining rows were removed', function () {
+    $table = Table::make(Customer::query()->where('id', '<=', 3))->perPageOptions([2])->cursorPaginate();
+    $cursor = $table->getResult()->pagination->nextCursor;
+    Customer::query()->whereKey(3)->delete();
+
+    foreach ([$cursor, 'invalid', ['invalid'], base64_encode('{"unknown":2,"_pointsToNextItems":true}')] as $value) {
+        $result = $table->getResult(Request::create('/', 'GET', ['cursor' => $value]));
+        expect($result->items->modelKeys())->toBe([1, 2])
+            ->and($result->pagination->nextCursor)->toBeNull()
+            ->and($result->pagination->previousCursor)->toBeNull();
+    }
+});
+
+it('requires a cursor-capable source only when cursor pagination is enabled', function () {
+    $table = Table::make(range(1, 30))->cursorPaginate();
+    expect(fn () => $table->getResult())->toThrow(LogicException::class, 'CursorPaginatable')
+        ->and($table->cursorPaginate(false)->getResult()->pagination->lastPage)->toBe(2)
+        ->and($table->cursorPaginate()->paginate(false)->getResult()->pagination)->toBeNull();
+});
+
+it('rejects a cursor projection that omits its tie breaker', function () {
+    $table = Table::make(Customer::query()->select('name')->orderBy('name'))->cursorPaginate();
+
+    expect(fn () => $table->getResult())->toThrow(LogicException::class, 'Select the primary key');
 });

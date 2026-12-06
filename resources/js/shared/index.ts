@@ -15,6 +15,8 @@ export type {
   DataTableRowValue,
   DataTableValue,
   DataTablePaginationValue,
+  DataTableNumberedPaginationValue,
+  DataTableCursorPaginationValue,
   DataTableRootSlotProps,
   DataTableRowSlotProps,
   DataTablePaginationSlotProps,

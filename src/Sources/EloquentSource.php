@@ -4,14 +4,18 @@ namespace Merq\DataTable\Sources;
 
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Pagination\Cursor;
+use LogicException;
 use Merq\DataTable\Contracts\ChecksExistence;
+use Merq\DataTable\Contracts\CursorPaginatable;
 use Merq\DataTable\Contracts\Filterable;
 use Merq\DataTable\Contracts\Paginatable;
 use Merq\DataTable\Contracts\Sortable;
+use Merq\DataTable\CursorPagination;
 use Merq\DataTable\Pagination;
 use Merq\DataTable\SourceResult;
 
-class EloquentSource implements Filterable, Paginatable, Sortable, ChecksExistence
+class EloquentSource implements Filterable, Paginatable, CursorPaginatable, Sortable, ChecksExistence
 {
     public function __construct(
         protected Builder $builder,
@@ -61,5 +65,66 @@ class EloquentSource implements Filterable, Paginatable, Sortable, ChecksExisten
         );
 
         return new SourceResult($paginator->getCollection(), $pagination);
+    }
+
+    public function cursorPaginate(int $perPage, ?string $cursor = null): SourceResult
+    {
+        $builder = (clone $this->builder)->applyScopes()->withoutGlobalScopes();
+        $orders = $builder->getQuery()->orders ?? [];
+        foreach ($orders as $order) {
+            if (! is_string($order['column'] ?? null)) {
+                throw new LogicException('Cursor pagination requires ordering by selected, non-null columns.');
+            }
+        }
+
+        $columns = array_column($orders, 'column');
+        $model = $builder->getModel();
+        if (! in_array($model->getKeyName(), $columns, true) && ! in_array($model->getQualifiedKeyName(), $columns, true)) {
+            $builder->orderBy($model->getQualifiedKeyName());
+            $columns[] = $model->getQualifiedKeyName();
+        }
+
+        $position = $this->resolveCursor($cursor, $columns);
+        $paginator = (clone $builder)->cursorPaginate($perPage, cursor: $position ?? '');
+        if ($position !== null && $paginator->isEmpty()) {
+            $paginator = $builder->cursorPaginate($perPage, cursor: '');
+        }
+
+        return new SourceResult($paginator->getCollection(), new CursorPagination(
+            $perPage,
+            $this->encodeCursor($paginator->previousCursor()),
+            $this->encodeCursor($paginator->nextCursor()),
+        ));
+    }
+
+    protected function encodeCursor(?Cursor $cursor): ?string
+    {
+        if ($cursor !== null && in_array(null, $cursor->toArray(), true)) {
+            throw new LogicException('Select the primary key and all non-null sort columns when using cursor pagination.');
+        }
+
+        return $cursor?->encode();
+    }
+
+    protected function resolveCursor(?string $encoded, array $columns): ?Cursor
+    {
+        $cursor = Cursor::fromEncoded($encoded);
+        if ($cursor === null || ! is_bool($cursor->pointsToNextItems())) {
+            return null;
+        }
+
+        $parameters = $cursor->toArray();
+        unset($parameters['_pointsToNextItems']);
+        if (count($parameters) !== count($columns)) {
+            return null;
+        }
+
+        foreach ($columns as $column) {
+            if (! is_scalar($parameters[$column] ?? null)) {
+                return null;
+            }
+        }
+
+        return $cursor;
     }
 }

@@ -13,6 +13,7 @@ use Inertia\ProvidesInertiaProperty;
 use InvalidArgumentException;
 use LogicException;
 use Merq\DataTable\Contracts\ChecksExistence;
+use Merq\DataTable\Contracts\CursorPaginatable;
 use Merq\DataTable\Contracts\Filterable;
 use Merq\DataTable\Contracts\Paginatable;
 use Merq\DataTable\Contracts\Source;
@@ -31,6 +32,8 @@ class Table implements ProvidesInertiaProperty
     protected ?ColumnCollection $columns = null;
 
     protected ?bool $paginate = null;
+
+    protected bool $cursorPagination = false;
 
     /**
      * @var list<int>
@@ -164,7 +167,7 @@ class Table implements ProvidesInertiaProperty
 
         foreach ($this->getFilters() as $filter) {
             $name = $filter->getName();
-            if (! preg_match('/^[a-zA-Z0-9_-]+$/D', $name) || in_array($name, ['page', 'limit', 'search', 'sort_by', 'sort_direction'], true)) {
+            if (! preg_match('/^[a-zA-Z0-9_-]+$/D', $name) || in_array($name, ['page', 'cursor', 'limit', 'search', 'sort_by', 'sort_direction'], true)) {
                 throw new InvalidArgumentException("Invalid filter name [{$name}].");
             }
 
@@ -250,22 +253,32 @@ class Table implements ProvidesInertiaProperty
             $source = $source->sorted($this->getColumns()->all()->get($id)->getSortUsing(), $direction);
         }
 
-        if (! ($this->paginate ?? $source instanceof Paginatable)) {
+        if (! $this->cursorPagination && ! ($this->paginate ?? $source instanceof Paginatable)) {
             return $source->get();
+        }
+
+        $perPage = $this->resolvePositiveInteger($request->query($this->qualifyQueryField('limit')));
+        if (! in_array($perPage, $this->getPerPageOptions(), true)) {
+            $perPage = $this->getDefaultPerPage();
+        }
+
+        if ($this->cursorPagination) {
+            if (! $source instanceof CursorPaginatable) {
+                throw new LogicException('The table source must implement CursorPaginatable to enable cursor pagination.');
+            }
+
+            $cursor = $request->query($this->qualifyQueryField('cursor'));
+
+            return $source->cursorPaginate($perPage, is_string($cursor) ? $cursor : null);
         }
 
         if (! $source instanceof Paginatable) {
             throw new LogicException('The table source must implement Paginatable to enable pagination.');
         }
 
-        $defaultPerPage = $this->getDefaultPerPage();
-        $perPage = $this->resolvePositiveInteger($request->query($this->qualifyQueryField('limit')));
         $page = $this->resolvePositiveInteger($request->query($this->qualifyQueryField('page'))) ?? 1;
 
-        return $source->paginate(
-            $perPage !== null && in_array($perPage, $this->getPerPageOptions(), true) ? $perPage : $defaultPerPage,
-            $page,
-        );
+        return $source->paginate($perPage, $page);
     }
 
     /**
@@ -284,6 +297,18 @@ class Table implements ProvidesInertiaProperty
     public function paginate(?bool $paginate = true): static
     {
         $this->paginate = $paginate;
+        $this->cursorPagination = false;
+
+        return $this;
+    }
+
+    /**
+     * Navigate by cursor without counting rows. Pass false to return to automatic pagination.
+     */
+    public function cursorPaginate(bool $enabled = true): static
+    {
+        $this->paginate(null);
+        $this->cursorPagination = $enabled;
 
         return $this;
     }
@@ -434,29 +459,42 @@ class Table implements ProvidesInertiaProperty
         ];
     }
 
-    protected function renderPagination(?Pagination $pagination, Request $request): ?array
+    protected function renderPagination(Pagination|CursorPagination|null $pagination, Request $request): ?array
     {
         if ($pagination === null) {
             return null;
         }
 
-        $pageName = $this->qualifyQueryField('page');
+        $byCursor = $pagination instanceof CursorPagination;
+        $pageName = $this->qualifyQueryField($byCursor ? 'cursor' : 'page');
         $perPageName = $this->qualifyQueryField('limit');
-        $url = fn (int $page): string => $request->fullUrlWithQuery([
-            $pageName => $page,
+        $url = fn (int|string $position): string => $request->fullUrlWithQuery([
+            $pageName => $position,
             $perPageName => $pagination->perPage,
         ]);
-
-        return [
-            'currentPage' => $pagination->currentPage,
-            'lastPage' => $pagination->lastPage,
+        $shared = [
+            'mode' => $byCursor ? 'cursor' : 'page',
+            'pageName' => $pageName,
+            'perPageName' => $perPageName,
             'perPage' => $pagination->perPage,
             'perPageOptions' => $this->getPerPageOptions(),
+        ];
+
+        if ($byCursor) {
+            return [
+                ...$shared,
+                'prevPageUrl' => $pagination->previousCursor === null ? null : $url($pagination->previousCursor),
+                'nextPageUrl' => $pagination->nextCursor === null ? null : $url($pagination->nextCursor),
+            ];
+        }
+
+        return [
+            ...$shared,
+            'currentPage' => $pagination->currentPage,
+            'lastPage' => $pagination->lastPage,
             'total' => $pagination->total,
             'from' => $pagination->total === 0 ? null : ($pagination->currentPage - 1) * $pagination->perPage + 1,
             'to' => $pagination->total === 0 ? null : min($pagination->currentPage * $pagination->perPage, $pagination->total),
-            'pageName' => $pageName,
-            'perPageName' => $perPageName,
             'firstPageUrl' => $pagination->currentPage > 1 ? $url(1) : null,
             'prevPageUrl' => $pagination->currentPage > 1 ? $url($pagination->currentPage - 1) : null,
             'nextPageUrl' => $pagination->currentPage < $pagination->lastPage ? $url($pagination->currentPage + 1) : null,

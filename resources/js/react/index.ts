@@ -8,7 +8,14 @@ export { DataTableCell } from './DataTableCell'
 export { DataTableCellContent } from './DataTableCellContent'
 export { DataTableProvider } from './DataTableProvider'
 export { DataTablePagination } from './DataTablePagination'
-export { DataTablePaginationPrevious, DataTablePaginationNext } from './DataTablePaginationButton'
+export {
+  DataTablePaginationFirst,
+  DataTablePaginationPrevious,
+  DataTablePaginationNext,
+  DataTablePaginationLast,
+} from './DataTablePaginationButton'
+export { DataTableGoToPage, DataTablePaginationInput } from './DataTableGoToPage'
+export { DataTablePaginationStatus } from './DataTablePaginationStatus'
 export { DataTablePerPage } from './DataTablePerPage'
 
 export type {

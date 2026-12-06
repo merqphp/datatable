@@ -1,12 +1,8 @@
+import { paginationButtonState, type PageDestination } from '../shared/pagination'
 import { ariaSort } from '../shared/sorting'
 import { usePart, type PartSlots } from '@ui-sdk/vue/primitive'
-import { defineComponent, h, useId, type SlotsType, type VNode } from 'vue'
-import {
-  paginationButtonState,
-  tableElements,
-  tablePrimitive,
-  type PageDestination,
-} from '../shared/primitive'
+import { computed, defineComponent, h, useId, type SlotsType, type VNode } from 'vue'
+import { tableElements, tablePrimitive } from '../shared/primitive'
 import type {
   DataTablePaginationButtonSlotProps,
   DataTablePaginationSlotProps,
@@ -109,25 +105,26 @@ function paginationButton(name: string, destination: PageDestination) {
     (props: DataTablePaginationButtonProps, { slots }) => {
       const id = useId()
       const { pagination, visit } = useDataTableContext()
-      const state = () =>
-        pagination.value && paginationButtonState(pagination.value, destination, props.disabled)
+      const state = computed(
+        () =>
+          pagination.value && paginationButtonState(pagination.value, destination, props.disabled),
+      )
       const render = usePart(
         tablePrimitive,
         'page-button',
-        () => {
-          const button = state()
-          return { id, target: button?.href ?? null, unavailable: button?.disabled ?? true, visit }
-        },
+        () => ({
+          id,
+          target: state.value?.href ?? null,
+          unavailable: state.value?.disabled ?? true,
+          visit,
+        }),
         undefined,
         {
           tag: tableElements['page-button'],
-          children: () => {
-            const button = state()
-            return button && slots.default?.(button)
-          },
+          children: () => state.value && slots.default?.(state.value),
         },
       )
-      return () => pagination.value && render()
+      return () => state.value && render()
     },
     {
       name,
@@ -138,6 +135,46 @@ function paginationButton(name: string, destination: PageDestination) {
   )
 }
 
+export const DataTableGoToPage = defineComponent(
+  () => {
+    const { pagination, visit } = useDataTableContext()
+    const id = useId()
+    return usePart(
+      tablePrimitive,
+      'go-to-page',
+      () => ({ id, pagination: pagination.value, visit }),
+      undefined,
+      tableElements['go-to-page'],
+    )
+  },
+  {
+    name: 'DataTableGoToPage',
+    inheritAttrs: false,
+    slots: Object as PartSlots<typeof tablePrimitive, 'go-to-page'>,
+  },
+)
+
+export const DataTablePaginationInput = defineComponent(
+  () => {
+    const { pagination } = useDataTableContext()
+    const id = useId()
+    return usePart(
+      tablePrimitive,
+      'page-input',
+      () => ({ id, pagination: pagination.value }),
+      undefined,
+      tableElements['page-input'],
+    )
+  },
+  {
+    name: 'DataTablePaginationInput',
+    inheritAttrs: false,
+    slots: Object as PartSlots<typeof tablePrimitive, 'page-input'>,
+  },
+)
+
+export const DataTablePaginationFirst = paginationButton('DataTablePaginationFirst', 'firstPageUrl')
+export const DataTablePaginationLast = paginationButton('DataTablePaginationLast', 'lastPageUrl')
 export const DataTablePaginationPrevious = paginationButton(
   'DataTablePaginationPrevious',
   'prevPageUrl',

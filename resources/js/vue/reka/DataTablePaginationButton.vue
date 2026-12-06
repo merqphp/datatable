@@ -1,23 +1,24 @@
 <template>
   <Primitive
-    v-if="pagination"
+    v-if="state"
     :ref="forwardRef"
     v-bind="$attrs"
     :as="as"
     :as-child="asChild"
     type="button"
-    :disabled="isDisabled"
-    :aria-disabled="isDisabled"
-    :data-disabled="isDisabled ? '' : undefined"
+    :disabled="state.disabled"
+    :aria-disabled="state.disabled"
+    :data-disabled="state.disabled ? '' : undefined"
     @click="navigate"
   >
-    <slot :pagination="pagination" :href="href" :disabled="isDisabled" />
+    <slot v-bind="state" />
   </Primitive>
 </template>
 
 <script setup lang="ts">
 import { Primitive, useForwardExpose } from 'reka-ui'
 import { computed } from 'vue'
+import { paginationButtonState, type PageDestination } from '../../shared/pagination'
 import type { DataTablePaginationButtonSlotProps } from '../../shared'
 import { useDataTableContext } from '../context'
 import type { DataTablePaginationButtonProps } from './types'
@@ -27,7 +28,7 @@ defineOptions({ inheritAttrs: false })
 const props = withDefaults(
   defineProps<
     DataTablePaginationButtonProps & {
-      destination: 'prevPageUrl' | 'nextPageUrl'
+      destination: PageDestination
     }
   >(),
   { as: 'button' },
@@ -38,8 +39,10 @@ defineSlots<{
 }>()
 
 const { pagination, visit } = useDataTableContext()
-const href = computed(() => pagination.value?.[props.destination] ?? null)
-const isDisabled = computed(() => props.disabled || !href.value)
+const state = computed(
+  () =>
+    pagination.value && paginationButtonState(pagination.value, props.destination, props.disabled),
+)
 
 const { forwardRef } = useForwardExpose()
 
@@ -48,6 +51,6 @@ function navigate(event: MouseEvent) {
 
   event.preventDefault()
 
-  if (!isDisabled.value && href.value) visit(href.value)
+  if (state.value?.href && !state.value.disabled) visit(state.value.href)
 }
 </script>

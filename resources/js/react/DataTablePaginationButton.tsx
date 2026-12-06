@@ -1,4 +1,4 @@
-import { paginationButtonState, type PageDestination } from '../shared/primitive'
+import { paginationButtonState, type PageDestination } from '../shared/pagination'
 import { parts } from './parts'
 import { useDataTableContext } from './context'
 import type { DataTablePaginationButtonProps } from './types'
@@ -14,6 +14,8 @@ function DataTablePaginationButton({
   if (!pagination) return null
 
   const state = paginationButtonState(pagination, destination, disabledProp)
+  if (!state) return null
+
   return (
     <parts.PageButton
       {...props}
@@ -33,4 +35,12 @@ export function DataTablePaginationPrevious(props: DataTablePaginationButtonProp
 
 export function DataTablePaginationNext(props: DataTablePaginationButtonProps) {
   return <DataTablePaginationButton {...props} destination="nextPageUrl" />
+}
+
+export function DataTablePaginationFirst(props: DataTablePaginationButtonProps) {
+  return <DataTablePaginationButton {...props} destination="firstPageUrl" />
+}
+
+export function DataTablePaginationLast(props: DataTablePaginationButtonProps) {
+  return <DataTablePaginationButton {...props} destination="lastPageUrl" />
 }
