@@ -44,3 +44,6 @@ export {
 } from './filters'
 
 export { DataTableEmptyTable, DataTableEmptyResults } from './empty'
+
+export { useDataTableSelection } from './context'
+export { DataTableSelectionCheckbox } from './DataTableSelectionCheckbox'

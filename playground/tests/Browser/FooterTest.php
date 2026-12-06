@@ -7,10 +7,10 @@ it('keeps the project total aligned with its column as readers page and search',
         User::factory()->create(['name' => $name, 'projects' => $projects]);
     }
 
-    $total = 'document.querySelector("tfoot td:nth-child(4)")?.textContent.trim()';
+    $total = 'document.querySelector("tfoot td:nth-child(5)")?.textContent.trim()';
     visit("/{$frontend}/users?limit=2")
         ->assertSee('Total projects')
-        ->assertCount('tfoot tr > td', 7)
+        ->assertCount('tfoot tr > td', 8)
         ->assertScript($total, '13')
         ->click('Next')
         ->assertSee('Page 2 of 2')

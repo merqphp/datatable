@@ -15,7 +15,7 @@
   </DataTableRoot>
 </template>
 
-<script setup lang="ts">
+<script setup lang="ts" generic="ResourceValue">
 import { DataTableRoot, type DataTableValue } from '@merq/datatable/vue/reka'
 import DataTableToolbar from './DataTableToolbar.vue'
 import DataTableHeader from './DataTableHeader.vue'
@@ -24,6 +24,6 @@ import DataTableFooter from './DataTableFooter.vue'
 import DataTableEmptyState from './DataTableEmptyState.vue'
 import DataTablePagination from './DataTablePagination.vue'
 
-defineProps<{ table: DataTableValue; reloadOnly?: string[] }>()
+defineProps<{ table: DataTableValue<ResourceValue>; reloadOnly?: string[] }>()
 defineOptions({ inheritAttrs: false })
 </script>

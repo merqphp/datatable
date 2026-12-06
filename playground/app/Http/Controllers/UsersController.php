@@ -24,7 +24,12 @@ class UsersController extends Controller
 
         return Inertia::render($request->route('frontend') === 'vue-reka' ? 'Reka/Users' : 'Users', [
             'source' => $source,
-            'users' => UserTable::make($users)->searchable(['name', 'email', 'team'])
+            'users' => UserTable::make($users)
+                ->selectionScope('users:'.$source)
+                ->keyBy('id')
+                ->mapResource(fn ($user) => ['id' => data_get($user, 'id'), 'name' => data_get($user, 'name')])
+                ->selectable(fn ($user) => (bool) data_get($user, 'active'))
+                ->searchable(['name', 'email', 'team'])
                 ->cursorPaginate($users === $query && $request->query('pagination') === 'cursor')
                 ->perPageOptions([2, 5, 10, 25])->defaultPerPage(10)
                 ->withQueryPrefix($request->boolean('prefixed') ? 'users_' : null),

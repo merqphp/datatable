@@ -1,19 +1,40 @@
-import { tableFeatures, useTable } from '@tanstack/react-table'
-import { useMemo, useSyncExternalStore } from 'react'
-import type { DataTableCellValue, DataTableRowValue } from '../shared'
+import { rowSelectionFeature, tableFeatures, useTable } from '@tanstack/react-table'
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import type { DataTableCellValue, DataTableSelectionValue, DataTableRowValue } from '../shared'
+import { currentSelection, emptySelection, pageSelection, rowSelection } from '../shared/selection'
 import { tableControls } from '../shared/filter'
 import { parts } from './parts'
 import { DataTableContext } from './context'
 import { useFilter } from './useFilter'
 import type { DataTableRootProps } from './types'
 
-const features = tableFeatures({})
+const features = tableFeatures({ rowSelectionFeature })
 
 export function DataTableRoot<ResourceValue = unknown>({
   table: value,
   reloadOnly,
+  selection: controlledSelection,
+  onSelectionChange,
   children,
 }: DataTableRootProps<ResourceValue>) {
+  const [localSelection, setLocalSelection] = useState(() =>
+    emptySelection(value.selectionScope ?? ''),
+  )
+  const input = controlledSelection ?? localSelection
+  const active = useMemo(() => currentSelection(value, input), [value, input])
+  const controlled = controlledSelection !== undefined
+  const change = useCallback(
+    (next: DataTableSelectionValue) => {
+      if (!controlled) setLocalSelection(next)
+      onSelectionChange?.(next)
+    },
+    [controlled, onSelectionChange],
+  )
+  const page = useMemo(() => pageSelection(value, active, change), [value, active, change])
+  useEffect(() => {
+    if (active !== input) change(active)
+  }, [input, active, change])
+
   const columnDefinitions = useMemo(
     () =>
       value.columns.map((column) => ({
@@ -26,10 +47,14 @@ export function DataTableRoot<ResourceValue = unknown>({
 
   const table = useTable<typeof features, DataTableRowValue<ResourceValue>>({
     features,
+    ...page,
+    enableRowSelection: (row) => !!value.selectable && row.original.selectable !== false,
     columns: columnDefinitions,
     data: value.rows,
     getRowId: (row) => String(row.key),
   })
+
+  const selection = rowSelection(!!value.selectable, active, table, change)
 
   const definitions = useMemo(
     () => new Map(value.columns.map((column) => [column.id, column])),
@@ -59,6 +84,7 @@ export function DataTableRoot<ResourceValue = unknown>({
     <DataTableContext
       value={{
         controls,
+        selection,
         pagination,
         footerColumns: columns.some((column) => column.summary) ? columns : [],
         visit: filter.visit,
@@ -71,7 +97,7 @@ export function DataTableRoot<ResourceValue = unknown>({
       }}
     >
       <parts.Root>
-        {typeof children === 'function' ? children({ columns, rows }) : children}
+        {typeof children === 'function' ? children({ columns, rows, selection }) : children}
       </parts.Root>
     </DataTableContext>
   )

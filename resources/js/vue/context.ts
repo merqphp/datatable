@@ -1,8 +1,10 @@
+import type { DataTableSelection } from '../shared'
 import type { TableControls } from '../shared/filter'
 import { inject, provide, type InjectionKey, type ComputedRef } from 'vue'
 import type { DataTableColumnValue, DataTableCellValue, DataTablePaginationValue } from '../shared'
 
 interface DataTableContext {
+  selection: ComputedRef<DataTableSelection>
   controls: ComputedRef<TableControls>
   footerColumns: ComputedRef<DataTableColumnValue[]>
   getCells: (key: string | number) => DataTableCellValue[]
@@ -25,4 +27,8 @@ export function useDataTableContext(): DataTableContext {
   }
 
   return context
+}
+
+export function useDataTableSelection<Resource = unknown>() {
+  return useDataTableContext().selection as ComputedRef<DataTableSelection<Resource>>
 }

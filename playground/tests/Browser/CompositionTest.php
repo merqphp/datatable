@@ -40,3 +40,17 @@ it('connects custom search and clear elements to their table', function (string 
         ->assertSee('Ada Lovelace')
         ->assertNoJavaScriptErrors();
 })->with('frontends');
+
+it('controls selection from the parent through a custom checkbox', function (string $frontend) {
+    $box = '[data-composed="selection"]';
+    visit("/{$frontend}/composition")
+        ->assertChecked($box)
+        ->uncheck($box)
+        ->assertNotChecked($box)
+        ->check($box)
+        ->assertChecked($box)
+        ->fill('[data-composed="search"]', 'Missing')
+        ->assertMissing('tbody tr')
+        ->assertNotChecked($box)
+        ->assertNoJavaScriptErrors();
+})->with('frontends');

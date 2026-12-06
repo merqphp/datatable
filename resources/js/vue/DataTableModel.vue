@@ -1,12 +1,13 @@
 <template>
-  <slot :columns="columns" :rows="rows" />
+  <slot :columns="columns" :rows="rows" :selection="selection" />
 </template>
 
 <script setup lang="ts" generic="ResourceValue = unknown">
-import { tableFeatures, useTable } from '@tanstack/vue-table'
-import { computed, shallowRef, onScopeDispose } from 'vue'
-import type { DataTableCellValue, DataTableRowValue } from '../shared'
+import { rowSelectionFeature, tableFeatures, useTable } from '@tanstack/vue-table'
+import { computed, shallowRef, onScopeDispose, watch } from 'vue'
+import type { DataTableCellValue, DataTableSelectionValue, DataTableRowValue } from '../shared'
 import { provideDataTableContext } from './context'
+import { currentSelection, emptySelection, pageSelection, rowSelection } from '../shared/selection'
 import { tableControls } from '../shared/filter'
 import { useFilter } from './useFilter'
 import type { DataTableRootProps, DataTableRootSlotProps } from './types'
@@ -19,10 +20,30 @@ defineSlots<{
   default: (props: DataTableRootSlotProps<ResourceValue>) => unknown
 }>()
 
-const features = tableFeatures({})
+const emit = defineEmits<{ 'update:selection': [value: DataTableSelectionValue] }>()
+const localSelection = shallowRef(emptySelection(props.table.selectionScope ?? ''))
+const input = computed(() => props.selection ?? localSelection.value)
+const active = computed(() => currentSelection(props.table, input.value))
+function change(next: DataTableSelectionValue) {
+  if (props.selection === undefined) localSelection.value = next
+  emit('update:selection', next)
+}
+watch(
+  active,
+  (value) => {
+    if (value !== input.value) change(value)
+  },
+  { immediate: true },
+)
+const page = computed(() => pageSelection(props.table, active.value, change))
+
+const features = tableFeatures({ rowSelectionFeature })
 
 const table = useTable<typeof features, DataTableRowValue<ResourceValue>>({
   features,
+  state: computed(() => page.value.state),
+  onRowSelectionChange: (update) => page.value.onRowSelectionChange(update),
+  enableRowSelection: (row) => !!props.table.selectable && row.original.selectable !== false,
   columns: computed(() =>
     props.table.columns.map((column) => ({
       id: column.id,
@@ -33,6 +54,10 @@ const table = useTable<typeof features, DataTableRowValue<ResourceValue>>({
   data: computed(() => props.table.rows),
   getRowId: (row) => String(row.key),
 })
+
+const selection = computed(() =>
+  rowSelection(!!props.table.selectable, active.value, table, change),
+)
 
 const definitions = computed(
   () => new Map(props.table.columns.map((column) => [column.id, column])),
@@ -67,6 +92,7 @@ function setPerPage(value: number) {
 }
 
 provideDataTableContext({
+  selection,
   controls,
   footerColumns: computed(() =>
     columns.value.some((column) => column.summary) ? columns.value : [],

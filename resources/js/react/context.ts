@@ -1,8 +1,10 @@
+import type { DataTableSelection } from '../shared'
 import type { TableControls } from '../shared/filter'
 import { createContext, useContext } from 'react'
 import type { DataTableColumnValue, DataTableCellValue, DataTablePaginationValue } from '../shared'
 
 interface DataTableContextValue {
+  selection: DataTableSelection
   controls: TableControls
   footerColumns: DataTableColumnValue[]
   getCells: (key: string | number) => DataTableCellValue[]
@@ -21,4 +23,8 @@ export function useDataTableContext(): DataTableContextValue {
   }
 
   return context
+}
+
+export function useDataTableSelection<Resource = unknown>() {
+  return useDataTableContext().selection as DataTableSelection<Resource>
 }

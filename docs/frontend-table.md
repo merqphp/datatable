@@ -74,7 +74,7 @@ createApp({ render: () => h(App, props) })
 
 ## Table layout
 
-This example uses local components for the toolbar, header, rows, column summaries, empty states and pagination controls so you can see each part on its own. You can also place their contents directly inside `DataTableRoot` or group them differently to fit your application. For the toolbar example, see [Search and filters](./search-and-filters.md#search-and-filter-toolbar).
+This example uses local components for the toolbar, header, rows, column summaries, empty states and pagination controls so you can see each part on its own. You can also place their contents directly inside `DataTableRoot` or group them differently to fit your application. See [Search and filters](./search-and-filters.md#search-and-filter-toolbar) for toolbar controls and [Row resources and selection](./row-selection.md) for the selection column.
 
 ::: code-group
 
@@ -180,59 +180,11 @@ The header names the columns so readers can tell what the values below them mean
 
 ::: code-group
 
-```tsx [React]
-import type { DataTableColumnValue } from '@merq/datatable/react'
+<<< ../playground/resources/js/react/components/datatable/DataTableHeader.tsx [React]
 
-import DataTableHeading from './DataTableHeading'
+<<< ../playground/resources/js/vue/components/datatable/DataTableHeader.vue [Vue]
 
-export default function DataTableHeader({ columns }: { columns: DataTableColumnValue[] }) {
-  return (
-    <thead>
-      <tr>
-        {columns.map((column) => (
-          <DataTableHeading key={column.id} column={column} />
-        ))}
-      </tr>
-    </thead>
-  )
-}
-```
-
-```vue [Vue]
-<template>
-  <thead>
-    <tr>
-      <DataTableHeading v-for="column in columns" :key="column.id" :column="column" />
-    </tr>
-  </thead>
-</template>
-
-<script setup lang="ts">
-import type { DataTableColumnValue } from '@merq/datatable/vue'
-
-import DataTableHeading from './DataTableHeading.vue'
-
-defineProps<{ columns: DataTableColumnValue[] }>()
-</script>
-```
-
-```vue [Vue + Reka UI]
-<template>
-  <thead>
-    <tr>
-      <DataTableHeading v-for="column in columns" :key="column.id" :column="column" />
-    </tr>
-  </thead>
-</template>
-
-<script setup lang="ts">
-import type { DataTableColumnValue } from '@merq/datatable/vue/reka'
-
-import DataTableHeading from './DataTableHeading.vue'
-
-defineProps<{ columns: DataTableColumnValue[] }>()
-</script>
-```
+<<< ../playground/resources/js/vue/components/reka/DataTableHeader.vue [Vue + Reka UI]
 
 :::
 
@@ -335,51 +287,11 @@ The body presents the records. Each row keeps the details of one record together
 
 ::: code-group
 
-```tsx [React]
-import { DataTableRow as Row, type DataTableRowValue } from '@merq/datatable/react'
+<<< ../playground/resources/js/react/components/datatable/DataTableRow.tsx [React]
 
-import DataTableCell from './DataTableCell'
+<<< ../playground/resources/js/vue/components/datatable/DataTableRow.vue [Vue]
 
-export default function DataTableRow({ row }: { row: DataTableRowValue }) {
-  return (
-    <Row row={row}>
-      {({ cells }) => cells.map((cell) => <DataTableCell key={cell.column} cell={cell} />)}
-    </Row>
-  )
-}
-```
-
-```vue [Vue]
-<template>
-  <Row :row="row" v-slot="{ cells }">
-    <DataTableCell v-for="cell in cells" :key="cell.column" :cell="cell" />
-  </Row>
-</template>
-
-<script setup lang="ts">
-import { DataTableRow as Row, type DataTableRowValue } from '@merq/datatable/vue'
-
-import DataTableCell from './DataTableCell.vue'
-
-defineProps<{ row: DataTableRowValue }>()
-</script>
-```
-
-```vue [Vue + Reka UI]
-<template>
-  <Row :row="row" v-slot="{ cells }">
-    <DataTableCell v-for="cell in cells" :key="cell.column" :cell="cell" />
-  </Row>
-</template>
-
-<script setup lang="ts">
-import { DataTableRow as Row, type DataTableRowValue } from '@merq/datatable/vue/reka'
-
-import DataTableCell from './DataTableCell.vue'
-
-defineProps<{ row: DataTableRowValue }>()
-</script>
-```
+<<< ../playground/resources/js/vue/components/reka/DataTableRow.vue [Vue + Reka UI]
 
 :::
 

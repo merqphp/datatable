@@ -3,6 +3,8 @@ import {
   DataTableCellContent,
   DataTableHeading,
   DataTableSearchInput,
+  DataTableSelectionCheckbox,
+  type DataTableSelectionValue,
   DataTableClearFilterButton,
   type DataTableValue,
   DataTableRoot,
@@ -15,6 +17,11 @@ function CustomCell(props: ComponentProps<'td'>) {
 }
 
 export default function Composition({ table }: { table: DataTableValue }) {
+  const [selection, setSelection] = useState<DataTableSelectionValue>({
+    mode: 'explicit',
+    keys: ['ada'],
+    scope: table.selectionScope!,
+  })
   const cellRef = useRef<HTMLTableCellElement>(null)
   const childRef = useRef<HTMLTableCellElement>(null)
 
@@ -30,9 +37,10 @@ export default function Composition({ table }: { table: DataTableValue }) {
   return (
     <main className="mx-auto max-w-5xl space-y-6 p-6 text-gray-950">
       <h1 className="text-2xl font-semibold">Component composition</h1>
-      <DataTableRoot table={table}>
+      <DataTableRoot table={table} selection={selection} onSelectionChange={setSelection}>
         {({ columns, rows }) => (
           <>
+            <DataTableSelectionCheckbox render={<input data-composed="selection" />} />
             <DataTableSearchInput aria-label="Search" render={<input data-composed="search" />} />
             <DataTableClearFilterButton render={<button data-composed="clear" />}>
               Clear filters

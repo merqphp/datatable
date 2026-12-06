@@ -91,7 +91,7 @@ it('combines the directory filters and restores both range inputs from history',
     $this->seed();
     $page = visit("/{$frontend}/users?prefixed=1&keep=yes")
         ->assertSee('Page 1 of 6')
-        ->assertCount('thead > tr > th', 7)
+        ->assertCount('thead > tr > th', 8)
         ->assertCount('tbody > tr', 10);
 
     $page->click('button[data-filter="team"]')

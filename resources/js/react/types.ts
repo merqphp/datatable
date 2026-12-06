@@ -6,6 +6,7 @@ import type {
   DataTableSortingSlotProps,
   DataTableRootSlotProps,
   DataTableRowSlotProps,
+  DataTableSelectionValue,
   DataTableRowValue,
   DataTableValue,
   DataTablePaginationSlotProps,
@@ -26,6 +27,8 @@ export interface DataTableCellContentProps {
 
 export interface DataTableRootProps<ResourceValue = unknown> {
   table: DataTableValue<ResourceValue>
+  selection?: DataTableSelectionValue
+  onSelectionChange?: (selection: DataTableSelectionValue) => void
 
   /**
    * Inertia properties to reload, or all properties when omitted.

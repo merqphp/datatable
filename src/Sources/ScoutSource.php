@@ -12,10 +12,11 @@ use Merq\DataTable\Contracts\Filterable;
 use Merq\DataTable\Contracts\Paginatable;
 use Merq\DataTable\Contracts\Sortable;
 use Merq\DataTable\Contracts\Summarizable;
+use Merq\DataTable\Contracts\StreamsRows;
 use Merq\DataTable\Pagination;
 use Merq\DataTable\SourceResult;
 
-class ScoutSource implements Filterable, Paginatable, Sortable, Summarizable, ChecksExistence
+class ScoutSource implements Filterable, Paginatable, Sortable, Summarizable, ChecksExistence, StreamsRows
 {
     public function __construct(
         /**
@@ -62,30 +63,32 @@ class ScoutSource implements Filterable, Paginatable, Sortable, Summarizable, Ch
             return new SourceResult($builder->get());
         }
 
-        $size = min(100, $builder->limit ?? 100);
+        return new SourceResult($builder->model->newCollection(iterator_to_array($this->rows(), false)));
+    }
+
+    public function rows(): iterable
+    {
+        $size = min(100, $this->builder->limit ?? 100);
         if ($size < 1) {
-            return new SourceResult($builder->model->newCollection());
+            return;
         }
 
-        $first = $builder->paginate($size, page: 1);
-        $total = min($first->total(), $builder->limit ?? PHP_INT_MAX);
-        $items = $first->getCollection()->take($total);
-        $pages = (int) ceil($total / $size);
-        for ($page = 2; $page <= $pages; $page++) {
+        $count = 0;
+        $page = 1;
+        do {
             $batch = (clone $this->builder)->paginate($size, page: $page);
-            if ($batch->isEmpty()) {
-                break;
+            if ($page === 1) {
+                $total = min($batch->total(), $this->builder->limit ?? PHP_INT_MAX);
             }
-            foreach ($batch->getCollection()->take($total - $items->count()) as $item) {
-                $items->push($item);
+            foreach ($batch->getCollection()->take($total - $count) as $item) {
+                yield $count++ => $item;
             }
-        }
+            $page++;
+        } while ($count < $total && $batch->isNotEmpty() && $page <= ceil($total / $size));
 
-        if ($items->count() < $total) {
+        if ($count < $total) {
             throw new LogicException('Scout could not return every matching record. Check the index and its pagination limit before requesting all results.');
         }
-
-        return new SourceResult($items);
     }
 
     public function paginate(int $perPage, int $page = 1): SourceResult

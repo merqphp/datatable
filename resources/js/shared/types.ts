@@ -30,8 +30,34 @@ export interface DataTableCellValue {
   props: Record<string, unknown>
 }
 
+export type DataTableRowKey = string | number
+
+export type DataTableSelectionValue =
+  | { mode: 'explicit'; keys: readonly DataTableRowKey[]; scope: string }
+  | { mode: 'all'; except: readonly DataTableRowKey[]; scope: string }
+
+export interface DataTableSelection<ResourceValue = unknown> {
+  enabled: boolean
+  value: DataTableSelectionValue
+  rows: readonly DataTableRowValue<ResourceValue>[]
+  resources: readonly NonNullable<ResourceValue>[]
+  availableCount: number
+  pageSelected: boolean
+  pagePartiallySelected: boolean
+  hasSelection: boolean
+  allSelected: boolean
+  isSelected: (key: DataTableRowKey) => boolean
+  canSelect: (key: DataTableRowKey) => boolean
+  toggle: (key: DataTableRowKey) => void
+  togglePage: () => void
+  selectPage: () => void
+  selectAll: () => void
+  clear: () => void
+}
+
 export interface DataTableRowValue<ResourceValue = unknown> {
-  key: string | number
+  key: DataTableRowKey
+  selectable?: boolean
   cells: DataTableCellValue[]
   resource?: ResourceValue | null
 }
@@ -138,6 +164,8 @@ export interface DataTableFiltersControl {
 }
 
 export interface DataTableValue<ResourceValue = unknown> {
+  selectionScope?: string
+  selectable?: boolean
   emptyState?: 'table' | 'results'
   search?: { field: string; value: string }
   filters?: DataTableFilterValue[]
@@ -148,6 +176,7 @@ export interface DataTableValue<ResourceValue = unknown> {
 }
 
 export interface DataTableRootSlotProps<ResourceValue = unknown> {
+  selection: DataTableSelection<ResourceValue>
   columns: DataTableColumnValue[]
   rows: DataTableRowValue<ResourceValue>[]
 }

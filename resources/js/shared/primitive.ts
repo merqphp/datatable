@@ -9,6 +9,7 @@ import type {
 
 export const tableElements = {
   heading: 'th',
+  'selection-checkbox': 'input',
   footer: 'tfoot',
   row: 'tr',
   cell: 'td',
@@ -26,6 +27,7 @@ export const tablePrimitive = definePrimitive({
   state: () => ({}),
   api: () => ({}),
   slots: (slot) => ({
+    'selection-checkbox': slot({}),
     heading: slot({ attrs: () => ({ scope: 'col' }) }),
     footer: slot({}),
     row: slot({}),

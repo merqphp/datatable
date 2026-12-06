@@ -2,6 +2,7 @@ import type { Component, FunctionalComponent, HTMLAttributes } from 'vue'
 import type {
   DataTableCellValue,
   DataTableColumnValue,
+  DataTableSelectionValue,
   DataTableRowValue,
   DataTableValue,
 } from '../shared'
@@ -20,6 +21,7 @@ export interface DataTableCellContentProps {
 
 export interface DataTableRootProps<ResourceValue = unknown> {
   table: DataTableValue<ResourceValue>
+  selection?: DataTableSelectionValue
 
   /**
    * Inertia properties to reload, or all properties when omitted.

@@ -6,7 +6,10 @@ use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Collection;
+use Illuminate\Support\LazyCollection;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Traits\Conditionable;
 use Inertia\PropertyContext;
 use Inertia\ProvidesInertiaProperty;
@@ -19,6 +22,7 @@ use Merq\DataTable\Contracts\Filterable;
 use Merq\DataTable\Contracts\Paginatable;
 use Merq\DataTable\Contracts\Source;
 use Merq\DataTable\Contracts\Sortable;
+use Merq\DataTable\Contracts\StreamsRows;
 use Merq\DataTable\Filters\Search;
 use Merq\DataTable\Filters\Filter;
 use Merq\DataTable\Sources\CollectionSource;
@@ -28,6 +32,26 @@ use Merq\DataTable\Sources\ScoutSource;
 class Table implements ProvidesInertiaProperty
 {
     use Conditionable;
+
+    /**
+     * @var (Closure(mixed): mixed)|null Projection exposed to the frontend for each returned row.
+     */
+    protected ?Closure $resourceMapper = null;
+
+    /**
+     * Attribute or callback supplying a stable row identity in place of the model or collection key.
+     */
+    protected string|Closure|null $rowKey = null;
+
+    /**
+     * @var bool|(Closure(mixed): bool) Selection policy evaluated against the original row.
+     */
+    protected bool|Closure $selectable = false;
+
+    /**
+     * Application-defined identity for selection when one table serves different datasets.
+     */
+    protected ?string $selectionScope = null;
 
     /**
      * Adapter supplied by the caller or resolved from source() on first access.
@@ -337,13 +361,40 @@ class Table implements ProvidesInertiaProperty
      */
     protected function resolveTable(Request $request): array
     {
-        $source = $this->getSource();
         $filters = $this->filterState($request);
+        [$source, $columns, $id, $direction] = $this->resolveSource($request, $filters);
+
+        $result = $this->readPage($source, $request)->withSource($source);
+
+        return [$result, $filters, $columns, $id, $direction];
+    }
+
+    /**
+     * @return array{Source, Collection, ?string, string}
+     */
+    protected function resolveSource(Request $request, FilterState $filters): array
+    {
         $columns = $this->getColumns()->all()
             ->only($this->withoutColumns ? [] : $this->onlyColumns)
             ->except($this->exceptColumns)
             ->filter(fn (Column $column) => $column->shouldDisplay($filters));
 
+        $source = $this->filteredSource($filters);
+
+        [$id, $direction] = $this->resolveSort($request, $columns);
+        if ($id !== null) {
+            if (! $source instanceof Sortable) {
+                throw new LogicException('The table source must implement Sortable to apply sorting.');
+            }
+            $source = $source->sorted($columns->get($id)->getSortUsing(), $direction);
+        }
+
+        return [$source, $columns, $id, $direction];
+    }
+
+    protected function filteredSource(FilterState $filters): Source
+    {
+        $source = $this->getSource();
         foreach ($filters->visible() as $name => $filter) {
             if (! $filters->isApplied($name)) {
                 continue;
@@ -355,17 +406,7 @@ class Table implements ProvidesInertiaProperty
             $source = $source->filtered(fn ($items) => $filter->apply($items, $filters->value($name)));
         }
 
-        [$id, $direction] = $this->resolveSort($request, $columns);
-        if ($id !== null) {
-            if (! $source instanceof Sortable) {
-                throw new LogicException('The table source must implement Sortable to apply sorting.');
-            }
-            $source = $source->sorted($columns->get($id)->getSortUsing(), $direction);
-        }
-
-        $result = $this->readPage($source, $request)->withSource($source);
-
-        return [$result, $filters, $columns, $id, $direction];
+        return $source;
     }
 
     protected function readPage(Source $source, Request $request): SourceResult
@@ -600,10 +641,170 @@ class Table implements ProvidesInertiaProperty
         return $this;
     }
 
+    /**
+     * Expose the callback result as row.resource. Pass null to omit resources.
+     */
+    public function mapResource(?Closure $using): static
+    {
+        $this->resourceMapper = $using;
+
+        return $this;
+    }
+
+    /**
+     * Identify rows by a unique string or integer. By default, use the model key or collection key.
+     */
+    public function keyBy(string|Closure|null $using): static
+    {
+        $this->rowKey = $using;
+
+        return $this;
+    }
+
+    /**
+     * Enable selection of matching records. A predicate receives the original row and determines its eligibility.
+     */
+    public function selectable(bool|Closure $when = true): static
+    {
+        $this->selectable = $when;
+
+        return $this;
+    }
+
+    /**
+     * Distinguish datasets that share a table definition and filter values, such as project directories.
+     */
+    public function selectionScope(string $scope): static
+    {
+        $this->selectionScope = $scope;
+
+        return $this;
+    }
+
+    protected function selectionFingerprint(FilterState $filters): string
+    {
+        $constraints = [];
+        foreach ($filters->visible() as $name => $filter) {
+            if ($filters->isApplied($name)) {
+                $constraints[$name] = $filters->value($name);
+            }
+        }
+
+        return hash('sha256', serialize([
+            static::class, $this->getSource()::class, $this->queryPrefix, $this->selectionScope, $constraints,
+        ]));
+    }
+
+    /**
+     * Resolve a submitted selection against the current filtered source and row eligibility.
+     * Pass the table request with its filter query. Returns original records across all pages.
+     *
+     * @return LazyCollection<array-key, mixed>
+     */
+    public function selectedItems(array $selection, ?Request $request = null): LazyCollection
+    {
+        $request ??= request();
+        $filters = $this->filterState($request);
+        $mode = $selection['mode'] ?? null;
+        $field = $mode === 'all' ? 'except' : 'keys';
+        $keys = $selection[$field] ?? null;
+        if ($this->selectable === false || ($selection['scope'] ?? null) !== $this->selectionFingerprint($filters)) {
+            throw ValidationException::withMessages(['selection' => 'This selection does not belong to the current table and filters.']);
+        }
+        if (! in_array($mode, ['explicit', 'all'], true) || ! is_array($keys) || ! array_is_list($keys)
+            || array_diff(array_keys($selection), ['mode', 'scope', $field]) !== []) {
+            throw ValidationException::withMessages(['selection' => 'Invalid selection mode or key list.']);
+        }
+
+        $lookup = [];
+        foreach ($keys as $key) {
+            if (! is_string($key) && ! is_int($key)) {
+                throw ValidationException::withMessages(['selection' => 'Selection keys must be strings or integers.']);
+            }
+            $lookup[$key] = true;
+        }
+
+        if ($mode === 'explicit' && $lookup === []) {
+            return LazyCollection::empty();
+        }
+
+        [$source] = $this->resolveSource($request, $filters);
+
+        return new LazyCollection(function () use ($source, $lookup, $mode) {
+            $items = $source instanceof StreamsRows ? $source->rows() : $source->get()->items;
+            foreach ($items as $key => $resource) {
+                $id = $this->resolveRowKey($resource, $key);
+                $included = $mode === 'explicit' ? isset($lookup[$id]) : ! isset($lookup[$id]);
+                if (! $included) {
+                    continue;
+                }
+
+                if ($this->canSelect($resource)) {
+                    yield $id => $resource;
+                }
+
+                if ($mode === 'explicit') {
+                    unset($lookup[$id]);
+                    if ($lookup === []) {
+                        return;
+                    }
+                }
+            }
+        });
+    }
+
+    protected function canSelect(mixed $resource): bool
+    {
+        return $this->selectable instanceof Closure ? (bool) ($this->selectable)($resource) : $this->selectable;
+    }
+
+    protected function resolveRowKey(mixed $resource, int|string $key): int|string
+    {
+        $id = match (true) {
+            $this->rowKey instanceof Closure => ($this->rowKey)($resource),
+            is_string($this->rowKey) => data_get($resource, $this->rowKey),
+            $resource instanceof Model => $resource->getKey() ?? $key,
+            default => $key,
+        };
+
+        if (! is_string($id) && ! is_int($id)) {
+            throw new LogicException('A table row key must be a string or integer.');
+        }
+
+        return $id;
+    }
+
+    protected function renderRows(Collection $items, Collection $columns, Request $request): array
+    {
+        $rows = [];
+        $seen = [];
+        foreach ($items as $key => $resource) {
+            $id = $this->resolveRowKey($resource, $key);
+            if ($this->rowKey !== null || $this->selectable !== false) {
+                if (isset($seen[$id])) {
+                    throw new LogicException("Duplicate table row key [{$id}].");
+                }
+                $seen[$id] = true;
+            }
+
+            $row = $this->renderRow($resource, $id, $columns);
+            if ($this->resourceMapper !== null) {
+                $mapped = ($this->resourceMapper)($resource);
+                $row['resource'] = $mapped instanceof JsonResource ? $mapped->resolve($request) : $mapped;
+            }
+            if ($this->selectable instanceof Closure) {
+                $row['selectable'] = $this->canSelect($resource);
+            }
+            $rows[] = $row;
+        }
+
+        return $rows;
+    }
+
     protected function renderRow(mixed $resource, int|string $key, Collection $columns): array
     {
         return [
-            'key' => $resource instanceof Model ? ($resource->getKey() ?? $key) : $key,
+            'key' => $key,
             'cells' => $columns
                 ->map(fn (Column $column, int|string $id): array => $column->renderCell((string) $id, $resource))
                 ->values()
@@ -715,10 +916,8 @@ class Table implements ProvidesInertiaProperty
                 })
                 ->values()
                 ->all(),
-            'rows' => $result->items
-                ->map(fn (mixed $resource, int|string $key): array => $this->renderRow($resource, $key, $columns))
-                ->values()
-                ->all(),
+            'rows' => $this->renderRows($result->items, $columns, $context->request),
+            ...($this->selectable === false ? [] : ['selectable' => true, 'selectionScope' => $this->selectionFingerprint($filters)]),
             'pagination' => $this->renderPagination($result->pagination, $context->request),
             ...$controls,
         ];

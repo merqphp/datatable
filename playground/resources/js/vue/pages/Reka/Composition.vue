@@ -1,7 +1,10 @@
 <template>
   <main class="mx-auto max-w-5xl space-y-6 p-6 text-gray-950">
     <h1 class="text-2xl font-semibold">Component composition</h1>
-    <DataTableRoot :table="table" v-slot="{ columns, rows }">
+    <DataTableRoot :table="table" v-model:selection="selection" v-slot="{ columns, rows }">
+      <DataTableSelectionCheckbox as-child
+        ><input data-composed="selection"
+      /></DataTableSelectionCheckbox>
       <DataTableSearchInput as-child aria-label="Search">
         <input data-composed="search" />
       </DataTableSearchInput>
@@ -66,11 +69,13 @@ import {
   DataTableSearchInput,
   DataTableClearFilterButton,
   type DataTableValue,
+  type DataTableSelectionValue,
+  DataTableSelectionCheckbox,
   DataTableRoot,
   DataTableRow,
 } from '@merq/datatable/vue/reka'
 import { h, ref, useTemplateRef, type FunctionalComponent, type HTMLAttributes } from 'vue'
-defineProps<{ table: DataTableValue }>()
+const props = defineProps<{ table: DataTableValue }>()
 
 const CustomRow: FunctionalComponent<HTMLAttributes> = (props, { slots }) =>
   h('tr', { ...props, 'data-composed': 'row' }, slots.default?.())
@@ -78,6 +83,11 @@ const CustomRow: FunctionalComponent<HTMLAttributes> = (props, { slots }) =>
 const cellRef = useTemplateRef('cellRef')
 const childRef = useTemplateRef('childRef')
 
+const selection = ref<DataTableSelectionValue>({
+  mode: 'explicit',
+  keys: ['ada'],
+  scope: props.table.selectionScope!,
+})
 const parentClicks = ref(0)
 const childClicks = ref(0)
 const refsMatch = ref(false)

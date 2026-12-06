@@ -1,6 +1,7 @@
 <template>
   <Footer v-slot="{ columns }" class="border-t border-gray-300 bg-gray-50 font-semibold">
     <tr>
+      <td v-if="selection.enabled" />
       <DataTableFooterCell
         v-for="column in columns"
         :key="column.id"
@@ -12,5 +13,11 @@
 </template>
 
 <script setup lang="ts">
-import { DataTableFooter as Footer, DataTableFooterCell } from '@merq/datatable/vue'
+import {
+  useDataTableSelection,
+  DataTableFooter as Footer,
+  DataTableFooterCell,
+} from '@merq/datatable/vue'
+
+const selection = useDataTableSelection()
 </script>

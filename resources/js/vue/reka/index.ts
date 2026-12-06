@@ -40,3 +40,6 @@ export { default as DataTableSearchInput } from './DataTableSearchInput.vue'
 export { default as DataTableClearFilterButton } from './DataTableClearFilterButton.vue'
 export { default as DataTableEmptyTable } from '../DataTableEmptyTable.vue'
 export { default as DataTableEmptyResults } from '../DataTableEmptyResults.vue'
+
+export { useDataTableSelection } from '../context'
+export { default as DataTableSelectionCheckbox } from './DataTableSelectionCheckbox.vue'

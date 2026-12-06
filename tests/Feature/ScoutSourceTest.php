@@ -3,6 +3,7 @@
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\ValidationException;
 use Inertia\PropertyContext;
 use Laravel\Scout\Builder;
 use Laravel\Scout\EngineManager;
@@ -117,3 +118,29 @@ it('reads every engine page for whole-result summaries instead of aggregating a 
     $source = new ScoutSource(SearchableCustomer::search('term'));
     expect($source->summarize(fn ($matches) => $matches->modelKeys()))->toBe(range(1, 103));
 });
+
+it('resolves cross-page selections within the search, filters, source scope and eligibility', function (string $adapter) {
+    config(['scout.driver' => 'database']);
+    $query = SearchableCustomer::query()->where('tenant', 1)->orderBy('id');
+    $source = match ($adapter) {
+        'scout' => SearchableCustomer::search()->where('tenant', 1)->orderBy('id'),
+        'eloquent' => $query,
+        'collection' => $query->get(),
+    };
+    $table = Table::make($source)->selectionScope('tenant-1')->selectable(fn ($row) => $row->active)
+        ->keyBy(fn ($row) => 'c-'.$row->id)->searchable(['name'])->withQueryPrefix('t_')
+        ->filter(Select::make('Team', 'team')->options(['A' => 'A', 'B' => 'B']))->perPageOptions([1]);
+    $request = Request::create('/?t_team=A&t_search=Match&t_page=2');
+    $view = $table->toInertiaProperty(new PropertyContext('users', [], $request));
+    $all = ['scope' => $view['selectionScope'], 'mode' => 'all', 'except' => []];
+    $resolve = fn ($selection) => $table->selectedItems($selection, $request)->keys()->all();
+
+    expect($view['rows'])->toHaveCount(1)
+        ->and($resolve($all))->toBe(['c-1', 'c-3'])
+        ->and($resolve([...$all, 'except' => ['c-1']]))->toBe(['c-3'])
+        ->and($resolve(['scope' => $all['scope'], 'mode' => 'explicit', 'keys' => ['c-1', 'c-2', 'c-4', 'c-5', 'c-6']]))->toBe(['c-1'])
+        ->and(fn () => $table->selectedItems($all, Request::create('/?t_team=B')))->toThrow(ValidationException::class)
+        ->and(fn () => $resolve([...$all, 'keys' => []]))->toThrow(ValidationException::class)
+        ->and(fn () => $resolve([...$all, 'except' => [null]]))->toThrow(ValidationException::class)
+        ->and(fn () => $table->selectable(false)->selectedItems($all, $request))->toThrow(ValidationException::class);
+})->with(['eloquent', 'scout', 'collection']);
