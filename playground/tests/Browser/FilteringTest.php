@@ -233,3 +233,26 @@ it('restores, edits and clears an application-defined structured filter', functi
         ->assertMissing('tbody td:text-is("Cy")')->click($trigger)->assertValue($minimum, '0')
         ->click('Clear selection')->assertPresent('tbody td:text-is("Cy")')->assertNoJavaScriptErrors();
 })->with('frontends')->with(['eloquent', 'scout', 'collection']);
+
+it('offers a per-filter reset even when a selected option has no summary text', function (string $frontend) {
+    Route::middleware('web')->get('/{frontend}/empty-label-test', fn (string $frontend) =>
+        Inertia::render($frontend === 'vue-reka' ? 'Reka/Users' : 'Users', [
+            'source' => 'collection',
+            'users' => Table::make([['name' => 'Ada', 'code' => '0'], ['name' => 'Adam', 'code' => '1']])
+                ->column(Text::make('Name'))->searchable(['name'])
+                ->filter(Select::make('Code', 'code')->options([0 => '', 1 => 'One'])),
+        ]));
+
+    visit("/{$frontend}/empty-label-test?code=0&search=Ada")
+        ->assertMissing('td:text-is("Adam")')
+        ->click('button[data-filter="code"]')
+        ->click('[role="dialog"] button:text-is("Clear selection")')
+        ->assertMissing('[role="dialog"]')
+        ->assertScript('document.activeElement.dataset.filter', 'code')
+        ->assertPresent('td:text-is("Adam")')
+        ->assertQueryStringHas('search', 'Ada')
+        ->assertQueryStringMissing('code')
+        ->click('button[data-filter="code"]')
+        ->assertMissing('[role="dialog"] button:text-is("Clear selection")')
+        ->assertNoJavaScriptErrors();
+})->with('frontends');

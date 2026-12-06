@@ -283,6 +283,8 @@ For an input with its own value or event convention, such as a picker that submi
 
 The example toolbar wraps each registered control in a local `FilterPopover`. Its button shows the filter title and a summary of the current selection. Open it to edit that filter, or choose **Clear selection** to reset just that filter. Escape closes the panel and returns focus to its button.
 
+Pass the current control to the `filter` prop of `DataTableClearFilterButton`. The button appears when that filter has an applied value. Clearing it preserves the search and the other filters. Omit `filter` on the toolbar button to reset all filters together.
+
 Choose the placement in your toolbar. The same `DataTableFilter` can also sit inside a shared panel or directly on the page.
 
 ::: code-group

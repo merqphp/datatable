@@ -1,10 +1,9 @@
-import { router, usePage } from '@inertiajs/vue3'
+import { router } from '@inertiajs/vue3'
 import { onMounted, onScopeDispose } from 'vue'
 import { createFilter, type FilterOptions } from '../shared/filter'
 
-export function useFilter(getOptions: () => Omit<FilterOptions, 'url'>) {
-  const page = usePage()
-  const filter = createFilter(router, () => ({ ...getOptions(), url: page.url }))
+export function useFilter(getOptions: () => FilterOptions) {
+  const filter = createFilter(router, getOptions)
   let dispose: (() => void) | undefined
 
   onMounted(() => {

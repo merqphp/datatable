@@ -28,6 +28,9 @@ export default function Users({
             {label}
           </a>
         ))}
+        <a href="/react/tables" className="underline">
+          Two tables
+        </a>
       </nav>
       <nav aria-label="Data source" className="flex flex-wrap items-center gap-2 text-sm">
         <span className="mr-1 font-medium">Data source</span>

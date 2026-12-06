@@ -6,7 +6,7 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from '@ui-sdk/react/popover'
-import type { DataTableFilterControl } from '@merq/datatable/react'
+import { DataTableClearFilterButton, type DataTableFilterControl } from '@merq/datatable/react'
 import { filterSummary } from '../../../../filterPresentation'
 
 export default function FilterPopover({
@@ -44,14 +44,13 @@ export default function FilterPopover({
       >
         <PopoverTitle className="font-semibold">{filter.title}</PopoverTitle>
         {children}
-        {summary && (
-          <PopoverClose
-            className="border-t border-slate-200 pt-2 text-sm text-slate-600 hover:text-slate-950"
-            onClick={filter.clear}
-          >
-            Clear selection
-          </PopoverClose>
-        )}
+        <DataTableClearFilterButton
+          filter={filter}
+          render={<PopoverClose />}
+          className="border-t border-slate-200 pt-2 text-sm text-slate-600 hover:text-slate-950"
+        >
+          Clear selection
+        </DataTableClearFilterButton>
       </PopoverContent>
     </Popover>
   )

@@ -1,3 +1,4 @@
+import { paginationUrl } from './pagination'
 import { nextSort } from './sorting'
 import type { CancelToken, Router } from '@inertiajs/core'
 import type {
@@ -5,6 +6,7 @@ import type {
   DataTableFilterControl,
   FilterQueryValue,
   DataTableFiltersControl,
+  DataTablePaginationValue,
   DataTableRangeFilterControl,
   DataTableRangeFilterValue,
   RangeValue,
@@ -15,15 +17,17 @@ import type {
 } from './types'
 
 export interface FilterOptions {
-  url: string
-
   only?: string[]
 
-  resetQuery: string[]
+  pagination: DataTablePaginationValue | null
 }
 
 type Draft = Record<string, FilterQueryValue>
 const empty: Draft = {}
+
+// Inertia visits share a page URL. Let a sibling table finish before applying a pending edit to it.
+const tableVisits = new WeakMap<Router, Promise<void>>()
+const startingVisit = new WeakSet<Router>()
 
 function appendQuery(params: URLSearchParams, field: string, value: FilterQueryValue | undefined) {
   if (value == null || value === '') return
@@ -66,8 +70,6 @@ export function createFilter(router: Router, getOptions: () => FilterOptions) {
   let timer: ReturnType<typeof setTimeout> | undefined
 
   let cancelToken: CancelToken | undefined
-
-  let submitting = false
 
   /**
    * Version used to ignore callbacks from a superseded visit.
@@ -116,11 +118,18 @@ export function createFilter(router: Router, getOptions: () => FilterOptions) {
     publish(empty)
   }
 
-  function visit(url: string) {
+  async function visit(url?: string) {
     cancel()
     const version = generation
+    while (tableVisits.has(router)) {
+      await tableVisits.get(router)
+      if (version !== generation) return
+    }
     const options = getOptions()
-    const target = new URL(url, window.location.href)
+    const current = window.location.href
+    const target = new URL(
+      url && options.pagination ? paginationUrl(url, current, options.pagination) : current,
+    )
     if (draft !== empty) {
       // Replace the complete field, including bracketed values from a previous selection.
       for (const [field, value] of Object.entries(draft)) {
@@ -129,10 +138,11 @@ export function createFilter(router: Router, getOptions: () => FilterOptions) {
         }
         appendQuery(target.searchParams, field, value)
       }
-      options.resetQuery.forEach((key) => target.searchParams.delete(key))
+      if (options.pagination) target.searchParams.delete(options.pagination.pageName)
     }
 
-    submitting = true
+    let finishVisit: (() => void) | undefined
+    startingVisit.add(router)
     try {
       router.get(
         target.href,
@@ -143,8 +153,18 @@ export function createFilter(router: Router, getOptions: () => FilterOptions) {
           preserveScroll: true,
           onCancelToken: (token) => {
             cancelToken = token
+            tableVisits.set(
+              router,
+              new Promise<void>((resolve) => {
+                finishVisit = resolve
+              }),
+            )
           },
           onFinish: () => {
+            if (finishVisit) {
+              tableVisits.delete(router)
+              finishVisit()
+            }
             if (version === generation) {
               cancelToken = undefined
               publish(empty)
@@ -153,19 +173,19 @@ export function createFilter(router: Router, getOptions: () => FilterOptions) {
         },
       )
     } finally {
-      submitting = false
+      startingVisit.delete(router)
     }
   }
 
   function update(data: Draft | ((current: Draft) => Draft), delay = 50) {
     cancel()
     publish({ ...draft, ...(typeof data === 'function' ? data(draft) : data) })
-    timer = setTimeout(() => visit(getOptions().url), delay)
+    timer = setTimeout(() => visit(), delay)
   }
 
   function listen() {
     const off = router.on('before', () => {
-      if (!submitting) discard()
+      if (!startingVisit.has(router)) discard()
     })
     window.addEventListener('popstate', discard)
     return () => {
@@ -262,6 +282,9 @@ function rangeControl(
   return {
     ...definition,
     modelValue,
+    applied: [modelValue?.from, modelValue?.to, modelValue?.value].some(
+      (bound) => bound != null && bound !== '',
+    ),
     operator,
     setOperator,
     isInterval: isInterval(operator),
@@ -316,10 +339,12 @@ export function tableControls(
     if ('inputType' in definition) return rangeControl(definition, snapshot, navigation)
 
     const { value, ...field } = definition
+    const modelValue =
+      typeof selected === 'string' || Array.isArray(selected) ? (selected as SelectValue) : null
     return {
       ...field,
-      modelValue:
-        typeof selected === 'string' || Array.isArray(selected) ? (selected as SelectValue) : null,
+      modelValue,
+      applied: Boolean(modelValue?.length),
       update: (next: SelectValue) => update({ [field.field]: next }),
       clear: () => update({ [field.field]: field.multiple ? [] : null }),
     }
@@ -339,17 +364,18 @@ export function tableControls(
 
   const selection: DataTableFiltersControl = {
     filters,
-    applied: filters.some((filter) => {
-      if ('applied' in filter) return filter.applied
-      const { modelValue } = filter
-      return modelValue && typeof modelValue === 'object'
-        ? Object.values(modelValue).some(Boolean)
-        : modelValue !== null
-    }),
+    applied: filters.some((filter) => filter.applied),
     reset: () => resetFilters(),
   }
 
-  function clearFilterButton(includeSearch = false) {
+  function clearFilterButton({
+    filter,
+    includeSearch = false,
+  }: {
+    filter?: DataTableFilterControl
+    includeSearch?: boolean
+  }) {
+    if (filter) return { applied: filter.applied, reset: filter.clear }
     return {
       applied: selection.applied || (includeSearch && Boolean(search?.modelValue)),
       reset: () => resetFilters(includeSearch),

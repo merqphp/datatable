@@ -117,13 +117,13 @@ it('links a team through Inertia and exposes inactive rows to the application th
     User::factory()->create(['name' => 'Ben', 'team' => 'Support', 'active' => true]);
 
     $page = visit("/{$frontend}/users/eloquent?prefixed=1")
-        ->assertPresent('tr[data-highlight="inactive"]:has-text("Ada")')
-        ->assertMissing('tr[data-highlight]:has-text("Ben")');
+        ->assertPresent('tr[data-highlight="inactive"] td:text-is("Ada")')
+        ->assertMissing('tr[data-highlight] td:text-is("Ben")');
 
     $page->script('window.tableNavigationMarker = true');
     $page->click('tbody a:text-is("Design")')
-        ->assertDontSee('Ben')
-        ->assertSee('Ada')
+        ->assertMissing('tbody td:text-is("Ben")')
+        ->assertPresent('tbody td:text-is("Ada")')
         ->assertScript('window.tableNavigationMarker === true')
         ->assertQueryStringHas('prefixed', '1')
         ->assertNoJavaScriptErrors();

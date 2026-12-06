@@ -145,6 +145,7 @@ export type DataTableFilterValue =
   | DataTableCustomFilterValue
 
 export interface DataTableSelectFilterControl extends Omit<DataTableSelectFilterValue, 'value'> {
+  applied: boolean
   modelValue: SelectValue
   update: (value: SelectValue) => void
   clear: () => void
@@ -159,6 +160,7 @@ interface RangeInputProps {
 }
 
 export interface DataTableRangeFilterControl extends Omit<DataTableRangeFilterValue, 'value'> {
+  applied: boolean
   modelValue: RangeValue | null
   update: (value: RangeValue | null) => void
   clear: () => void

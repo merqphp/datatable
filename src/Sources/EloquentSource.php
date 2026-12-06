@@ -5,6 +5,8 @@ namespace Merq\DataTable\Sources;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\Cursor;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Str;
 use LogicException;
 use Merq\DataTable\Contracts\ChecksExistence;
 use Merq\DataTable\Contracts\CursorPaginatable;
@@ -61,6 +63,49 @@ class EloquentSource implements Filterable, Paginatable, CursorPaginatable, Sort
     public function rows(): iterable
     {
         return (clone $this->builder)->applyScopes()->withoutGlobalScopes()->lazy();
+    }
+
+    /**
+     * Narrow a primary-key selection in SQL when the hydrated key maps directly to the source column.
+     *
+     * @param  list<int|string>  $keys
+     */
+    public function rowsForKeys(array $keys, string|Closure|null $rowKey): iterable
+    {
+        $builder = (clone $this->builder)->applyScopes()->withoutGlobalScopes();
+        $model = $builder->getModel();
+        $key = $model->getKeyName();
+        $query = $builder->getQuery();
+
+        // A projection, accessor or bounded query can change which row a displayed key identifies.
+        if (($rowKey !== null && $rowKey !== $key) || $model->hasAnyGetMutator($key)
+            || ($model->hasCast($key) && ! $model->hasCast($key, [$model->getKeyType()]))
+            || $query->from !== $model->getTable() || $query->columns !== null || $query->joins
+            || $query->groups || $query->unions || $query->groupLimit || $query->beforeQueryCallbacks
+            || $query->limit !== null || $query->offset !== null
+            || in_array('or', array_column($query->wheres, 'boolean'), true)) {
+            return $builder->lazy();
+        }
+
+        if (in_array($model->getKeyType(), ['int', 'integer'], true)) {
+            // whereKey() casts integers. A string key can exceed PHP's integer range.
+            if (count(array_filter($keys, 'is_int')) !== count($keys)) {
+                return $builder->lazy();
+            }
+        } else {
+            // Reserve room for the original query's bindings on databases with a low parameter limit.
+            if (count($keys) + count($query->getBindings()) > 900) {
+                return $builder->lazy();
+            }
+
+            // Native UUID columns on these drivers reject malformed submitted IDs before hydration.
+            if (in_array($query->getConnection()->getDriverName(), ['pgsql', 'sqlsrv'], true)
+                && ! Arr::every($keys, fn ($id) => Str::isUuid($id))) {
+                return $builder->lazy();
+            }
+        }
+
+        return $builder->whereKey($keys)->lazy();
     }
 
     public function get(): SourceResult

@@ -5,6 +5,7 @@ import { computed, defineComponent, h, useId, type SlotsType, type VNode } from 
 import { tableElements, tablePrimitive } from '../shared/primitive'
 import type {
   DataTableColumnValue,
+  DataTableFilterControl,
   DataTablePaginationButtonSlotProps,
   DataTablePaginationSlotProps,
   DataTableSortingSlotProps,
@@ -234,20 +235,20 @@ export const DataTableSearchInput = defineComponent(
 )
 
 export const DataTableClearFilterButton = defineComponent(
-  (props: { includeSearch?: boolean }) => {
+  (props: { filter?: DataTableFilterControl; includeSearch?: boolean }) => {
     const { controls } = useDataTableContext()
     const id = useId()
     return usePart(
       tablePrimitive,
       'clear-filter-button',
-      () => ({ id, selection: controls.value.clearFilterButton(props.includeSearch) }),
+      () => ({ id, selection: controls.value.clearFilterButton(props) }),
       undefined,
       tableElements['clear-filter-button'],
     )
   },
   {
     name: 'DataTableClearFilterButton',
-    props: { includeSearch: Boolean },
+    props: { filter: Object, includeSearch: Boolean },
     inheritAttrs: false,
     slots: Object as PartSlots<typeof tablePrimitive, 'clear-filter-button'>,
   },

@@ -803,7 +803,11 @@ class Table implements ProvidesInertiaProperty
         [$source] = $this->resolveSource($request, $filters);
 
         return new LazyCollection(function () use ($source, $lookup, $mode) {
-            $items = $source instanceof StreamsRows ? $source->rows() : $source->get()->items;
+            $items = match (true) {
+                $mode === 'explicit' && $source instanceof EloquentSource => $source->rowsForKeys(array_keys($lookup), $this->rowKey),
+                $source instanceof StreamsRows => $source->rows(),
+                default => $source->get()->items,
+            };
             foreach ($items as $key => $resource) {
                 $id = $this->resolveRowKey($resource, $key);
                 $included = $mode === 'explicit' ? isset($lookup[$id]) : ! isset($lookup[$id]);

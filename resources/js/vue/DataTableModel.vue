@@ -3,6 +3,8 @@
 </template>
 
 <script setup lang="ts" generic="ResourceValue = unknown">
+import { usePage } from '@inertiajs/vue3'
+import { paginationForUrl } from '../shared/pagination'
 import { rowSelectionFeature, tableFeatures, useTable } from '@tanstack/vue-table'
 import { computed, shallowRef, onScopeDispose, watch } from 'vue'
 import type { DataTableCellValue, DataTableSelectionValue, DataTableRowValue } from '../shared'
@@ -74,10 +76,11 @@ const columns = computed(() =>
 
 const rows = computed(() => table.getRowModel().rows.map((row) => row.original))
 
-const pagination = computed(() => props.table.pagination)
+const inertiaPage = usePage()
+const pagination = computed(() => paginationForUrl(props.table.pagination, inertiaPage.url))
 const filter = useFilter(() => ({
+  pagination: pagination.value,
   only: props.reloadOnly,
-  resetQuery: pagination.value ? [pagination.value.pageName] : [],
 }))
 
 const draft = shallowRef(filter.snapshot())

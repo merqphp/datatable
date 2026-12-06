@@ -26,12 +26,12 @@
       >
         <h2 :id="titleId" class="font-semibold">{{ filter.title }}</h2>
         <slot />
-        <PopoverClose
-          v-if="summary"
-          class="border-t border-slate-200 pt-2 text-sm text-slate-600 hover:text-slate-950"
-          @click="filter.clear"
-          >Clear selection</PopoverClose
-        >
+        <DataTableClearFilterButton :filter="filter" as-child>
+          <PopoverClose
+            class="border-t border-slate-200 pt-2 text-sm text-slate-600 hover:text-slate-950"
+            >Clear selection</PopoverClose
+          >
+        </DataTableClearFilterButton>
       </PopoverContent>
     </PopoverPortal>
   </PopoverRoot>
@@ -39,7 +39,7 @@
 
 <script setup lang="ts">
 import { PopoverRoot, PopoverClose, PopoverContent, PopoverPortal, PopoverTrigger } from 'reka-ui'
-import type { DataTableFilterControl } from '@merq/datatable/vue/reka'
+import { DataTableClearFilterButton, type DataTableFilterControl } from '@merq/datatable/vue/reka'
 import { computed, useId } from 'vue'
 import { filterSummary } from '../../../../filterPresentation'
 

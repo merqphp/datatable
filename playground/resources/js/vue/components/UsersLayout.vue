@@ -11,6 +11,7 @@
         class="text-gray-600 hover:text-gray-950 aria-[current=page]:font-semibold aria-[current=page]:text-gray-950"
         >{{ label }}</a
       >
+      <a :href="`/${frontend}/tables`" class="underline">Two tables</a>
     </nav>
     <nav aria-label="Data source" class="flex flex-wrap items-center gap-2 text-sm">
       <span class="mr-1 font-medium">Data source</span>

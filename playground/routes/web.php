@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\UsersController;
+use App\Models\User;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use Merq\DataTable\Columns\Text;
@@ -24,3 +25,18 @@ Route::get('/{frontend}/composition', fn (string $frontend) => Inertia::render($
 ]))
     ->whereIn('frontend', ['react', 'vue', 'vue-reka'])
     ->name('composition');
+
+Route::get('/{frontend}/tables', function (string $frontend) {
+    $directory = fn (bool $active, string $prefix) => Table::make(User::query()->where('active', $active)->orderBy('id'))
+        ->withQueryPrefix($prefix)
+        ->selectable()
+        ->column(Text::make('Name')->sortable())
+        ->searchable(['name'])
+        ->perPageOptions([2, 5, 10]);
+
+    return Inertia::render('Tables', [
+        'frontend' => $frontend,
+        'active' => fn () => $directory(true, 'active_'),
+        'inactive' => fn () => $directory(false, 'inactive_'),
+    ]);
+})->whereIn('frontend', ['react', 'vue', 'vue-reka'])->name('tables');

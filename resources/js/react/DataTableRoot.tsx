@@ -1,3 +1,5 @@
+import { usePage } from '@inertiajs/react'
+import { paginationForUrl } from '../shared/pagination'
 import { rowSelectionFeature, tableFeatures, useTable } from '@tanstack/react-table'
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import type { DataTableCellValue, DataTableSelectionValue, DataTableRowValue } from '../shared'
@@ -71,10 +73,11 @@ export function DataTableRoot<ResourceValue = unknown>({
 
   const rows = table.getRowModel().rows.map((row) => row.original)
 
-  const pagination = value.pagination
+  const { url } = usePage()
+  const pagination = useMemo(() => paginationForUrl(value.pagination, url), [value.pagination, url])
   const filter = useFilter({
+    pagination,
     only: reloadOnly,
-    resetQuery: pagination ? [pagination.pageName] : [],
   })
 
   const draft = useSyncExternalStore(filter.subscribe, filter.snapshot, filter.snapshot)

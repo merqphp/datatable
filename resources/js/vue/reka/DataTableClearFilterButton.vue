@@ -13,16 +13,20 @@
 </template>
 
 <script setup lang="ts">
+import type { DataTableFilterControl } from '../../shared'
 import { computed } from 'vue'
 import { Primitive, useForwardExpose, type PrimitiveProps } from 'reka-ui'
 import { useDataTableContext } from '../context'
 
 defineOptions({ inheritAttrs: false })
-const props = withDefaults(defineProps<PrimitiveProps & { includeSearch?: boolean }>(), {
-  as: 'button',
-})
+const props = withDefaults(
+  defineProps<PrimitiveProps & { filter?: DataTableFilterControl; includeSearch?: boolean }>(),
+  {
+    as: 'button',
+  },
+)
 const { controls } = useDataTableContext()
-const button = computed(() => controls.value.clearFilterButton(props.includeSearch))
+const button = computed(() => controls.value.clearFilterButton(props))
 const { forwardRef } = useForwardExpose()
 
 function clear(event: MouseEvent) {

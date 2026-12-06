@@ -24,12 +24,14 @@
     >
       <PopoverTitle class="font-semibold">{{ filter.title }}</PopoverTitle>
       <slot />
-      <PopoverClose
-        v-if="summary"
+      <DataTableClearFilterButton
+        :filter="filter"
         class="border-t border-slate-200 pt-2 text-sm text-slate-600 hover:text-slate-950"
-        @click="filter.clear"
-        >Clear selection</PopoverClose
       >
+        <template #render="{ props }"
+          ><PopoverClose v-bind="props">Clear selection</PopoverClose></template
+        >
+      </DataTableClearFilterButton>
     </PopoverContent>
   </Popover>
 </template>
@@ -42,7 +44,7 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from '@ui-sdk/vue/popover'
-import type { DataTableFilterControl } from '@merq/datatable/vue'
+import { DataTableClearFilterButton, type DataTableFilterControl } from '@merq/datatable/vue'
 import { computed } from 'vue'
 import { filterSummary } from '../../../../filterPresentation'
 

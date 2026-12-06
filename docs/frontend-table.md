@@ -377,6 +377,56 @@ Sort by non-null columns. If you use `select()`, include the sort columns and th
 
 :::
 
+## Two tables on one page
+
+Give each PHP table its own query prefix with `withQueryPrefix()`, for example `active_` and `inactive_`. Return them as separate Inertia props. On each frontend table, pass its own prop name to `reloadOnly` so that searching, sorting or changing pages refreshes just that table.
+
+::: code-group
+
+```tsx [React]
+import type { DataTableValue } from '@merq/datatable/react'
+import DataTable from './components/datatable/DataTable'
+
+export default function Directory({ active, inactive }: { active: DataTableValue; inactive: DataTableValue }) {
+  return (
+    <>
+      <DataTable table={active} reloadOnly={['active']} />
+      <DataTable table={inactive} reloadOnly={['inactive']} />
+    </>
+  )
+}
+```
+
+```vue [Vue]
+<template>
+  <DataTable :table="active" :reload-only="['active']" />
+  <DataTable :table="inactive" :reload-only="['inactive']" />
+</template>
+
+<script setup lang="ts">
+import type { DataTableValue } from '@merq/datatable/vue'
+import DataTable from './components/datatable/DataTable.vue'
+
+defineProps<{ active: DataTableValue; inactive: DataTableValue }>()
+</script>
+```
+
+```vue [Vue + Reka UI]
+<template>
+  <DataTable :table="active" :reload-only="['active']" />
+  <DataTable :table="inactive" :reload-only="['inactive']" />
+</template>
+
+<script setup lang="ts">
+import type { DataTableValue } from '@merq/datatable/vue/reka'
+import DataTable from './components/reka/DataTable.vue'
+
+defineProps<{ active: DataTableValue; inactive: DataTableValue }>()
+</script>
+```
+
+:::
+
 </SyncedCodeGroups>
 
 <script setup>

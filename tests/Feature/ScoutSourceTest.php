@@ -178,3 +178,53 @@ it('uses an empty filter constraint for pages, totals and selected records', fun
     $table->withoutFilter();
     expect($render()['pagination']['total'])->toBe(6);
 })->with(['eloquent', 'scout', 'collection']);
+
+it('loads only explicit Eloquent primary keys in table order and checks eligibility', function (bool $useKeyBy) {
+    $query = SearchableCustomer::query()->where('tenant', 1)->orderByDesc('id');
+    $table = Table::make($query)->selectable(fn ($row) => $row->active)->searchable(['name']);
+    if ($useKeyBy) {
+        $table->keyBy('id');
+    }
+
+    $request = Request::create('/?search=Match');
+    $scope = $table->toInertiaProperty(new PropertyContext('users', [], $request))['selectionScope'];
+    $loaded = [];
+    SearchableCustomer::retrieved(function ($row) use (&$loaded) {
+        $loaded[] = $row->getKey();
+    });
+
+    $selection = ['mode' => 'explicit', 'keys' => ['1', 3, 4, 5, 6], 'scope' => $scope];
+    expect($table->selectedItems($selection, $request)->keys()->all())->toBe([3, 1])
+        ->and($loaded)->toBe([4, 3, 1]);
+})->with([false, true]);
+
+it('respects the original window when selecting explicit Eloquent keys', function () {
+    $query = SearchableCustomer::query()->orderByDesc('id')->skip(1)->take(2);
+    $table = Table::make($query)->selectable()->paginate(false);
+    $scope = $table->toInertiaProperty(new PropertyContext('users', [], Request::create('/')))['selectionScope'];
+
+    expect($table->selectedItems(['mode' => 'explicit', 'keys' => [3, 5, 6], 'scope' => $scope])
+        ->keys()->all())->toBe([5]);
+});
+
+it('resolves a string primary key in the order of the filtered query', function () {
+    $model = new class extends SearchableCustomer
+    {
+        public function getKeyName(): string
+        {
+            return 'name';
+        }
+
+        public function getKeyType(): string
+        {
+            return 'string';
+        }
+    };
+    $query = $model->newQuery()->where('tenant', 1)->orderByDesc('id');
+    $table = Table::make($query)->keyBy('name')->selectable()->paginate(false);
+    $scope = $table->toInertiaProperty(new PropertyContext('users', [], Request::create('/')))['selectionScope'];
+    $keys = ['Match One', 'Other', 'Match Five', 'unknown'];
+
+    expect($table->selectedItems(['mode' => 'explicit', 'keys' => $keys, 'scope' => $scope])
+        ->keys()->all())->toBe(['Other', 'Match One']);
+});
