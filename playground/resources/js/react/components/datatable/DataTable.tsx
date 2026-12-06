@@ -1,5 +1,6 @@
 import { DataTableRoot, type DataTableValue } from '@merq/datatable/react'
 import type { ComponentProps } from 'react'
+import DataTableToolbar from './DataTableToolbar'
 import DataTableHeader from './DataTableHeader'
 import DataTableRow from './DataTableRow'
 import DataTablePagination from './DataTablePagination'
@@ -32,15 +33,20 @@ export default function DataTable<ResourceValue = unknown>({
     <DataTableRoot table={table} reloadOnly={reloadOnly}>
       {({ columns, rows }) => (
         <>
-          <table
-            className={`w-full border-collapse text-left text-sm ${className ?? ''}`}
-            {...props}
-          >
-            <DataTableHeader columns={columns} />
-            <tbody>
-              {rows.map((row) => <DataTableRow key={row.key} row={row} />)}
-            </tbody>
-          </table>
+          <DataTableToolbar />
+          <div className="overflow-x-auto">
+            <table
+              className={`w-full border-collapse text-left text-sm ${className ?? ''}`}
+              {...props}
+            >
+              <DataTableHeader columns={columns} />
+              <tbody>
+                {rows.map((row) => (
+                  <DataTableRow key={row.key} row={row} />
+                ))}
+              </tbody>
+            </table>
+          </div>
           <DataTablePagination />
         </>
       )}

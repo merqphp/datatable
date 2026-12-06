@@ -4,9 +4,10 @@
 
 <script setup lang="ts" generic="ResourceValue = unknown">
 import { tableFeatures, useTable } from '@tanstack/vue-table'
-import { computed } from 'vue'
+import { computed, shallowRef, onScopeDispose } from 'vue'
 import type { DataTableCellValue, DataTableRowValue } from '../shared'
 import { provideDataTableContext } from './context'
+import { tableControls } from '../shared/filter'
 import { useFilter } from './useFilter'
 import type { DataTableRootProps, DataTableRootSlotProps } from './types'
 
@@ -67,6 +68,14 @@ const filter = useFilter(() => ({
   resetQuery: pagination.value ? [pagination.value.pageName] : [],
 }))
 
+const draft = shallowRef(filter.snapshot())
+onScopeDispose(
+  filter.subscribe(() => {
+    draft.value = filter.snapshot()
+  }),
+)
+const controls = computed(() => tableControls(props.table, draft.value, filter))
+
 /**
  * Apply an allowed page size through the table's filter.
  */
@@ -74,11 +83,12 @@ function setPerPage(value: number) {
   const current = pagination.value
 
   if (current && current.perPageOptions.includes(value)) {
-    filter.update({ [current.perPageName]: value })
+    filter.update({ [current.perPageName]: String(value) })
   }
 }
 
 provideDataTableContext({
+  controls,
   pagination,
   visit: filter.visit,
   setPerPage,

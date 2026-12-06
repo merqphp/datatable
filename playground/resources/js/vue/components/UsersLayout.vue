@@ -1,5 +1,5 @@
 <template>
-  <main class="mx-auto max-w-5xl space-y-6 p-6 text-gray-950">
+  <main class="mx-auto max-w-7xl space-y-6 p-6 text-gray-950">
     <Head :title="`Users — Vue · ${variant}`" />
     <h1 class="text-2xl font-semibold">DataTable Playground</h1>
     <nav aria-label="Frontend" class="flex gap-4 text-sm">
@@ -26,7 +26,7 @@
 
     <slot />
 
-    <p v-if="empty" class="text-sm text-gray-500">No users yet.</p>
+    <p v-if="empty" class="text-sm text-gray-500">No users found.</p>
   </main>
 </template>
 

@@ -1,5 +1,5 @@
 import { useContext } from 'react'
-import { resolveCellComponent } from '../shared/components'
+import { resolveComponent } from '../shared/components'
 import { DataTableComponentsContext } from './components'
 import type { DataTableCellContentProps } from './types'
 
@@ -15,7 +15,7 @@ export function DataTableCellContent({ cell }: DataTableCellContentProps) {
   /**
    * Consumer component matching the current cell definition.
    */
-  const Component = resolveCellComponent(components, cell.component)
+  const Component = resolveComponent(components, cell.component)
 
   return <Component {...cell.props} />
 }

@@ -1,7 +1,13 @@
 <template>
   <main class="mx-auto max-w-5xl space-y-6 p-6 text-gray-950">
     <h1 class="text-2xl font-semibold">Component composition</h1>
-    <DataTableRoot :table="compositionTable" v-slot="{ columns, rows }">
+    <DataTableRoot :table="table" v-slot="{ columns, rows }">
+      <DataTableSearchInput as-child aria-label="Search">
+        <input data-composed="search" />
+      </DataTableSearchInput>
+      <DataTableClearFilterButton as-child>
+        <button data-composed="clear">Clear filters</button>
+      </DataTableClearFilterButton>
       <table aria-label="Composition" class="w-full border-collapse text-left text-sm">
         <thead>
           <tr>
@@ -17,7 +23,8 @@
         </thead>
         <tbody>
           <DataTableRow
-            :row="rows[0]!"
+            v-if="rows[0]"
+            :row="rows[0]"
             :as="CustomRow"
             class="border-b border-gray-200"
             v-slot="{ cells }"
@@ -56,11 +63,14 @@ import {
   DataTableCell,
   DataTableCellContent,
   DataTableHeading,
+  DataTableSearchInput,
+  DataTableClearFilterButton,
+  type DataTableValue,
   DataTableRoot,
   DataTableRow,
 } from '@merq/datatable/vue/reka'
 import { h, ref, useTemplateRef, type FunctionalComponent, type HTMLAttributes } from 'vue'
-import { compositionTable } from '../../../composition'
+defineProps<{ table: DataTableValue }>()
 
 /**
  * Forward native attributes and slots from the headless row.

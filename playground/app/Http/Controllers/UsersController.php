@@ -3,12 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
-use App\Tables\Columns\Email;
+use App\Tables\UserTable;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
-use Merq\DataTable\Columns\Text;
-use Merq\DataTable\Table;
 
 class UsersController extends Controller
 {
@@ -22,10 +20,8 @@ class UsersController extends Controller
         };
 
         return Inertia::render($request->route('frontend') === 'vue-reka' ? 'Reka/Users' : 'Users', [
-            'users' => Table::make($users)->withColumns([
-                Text::make('Name')->name('name'),
-                Email::make('Email')->name('email'),
-            ])->perPageOptions([2, 5, 25])
+            'users' => UserTable::make($users)->searchable(['name', 'email', 'team'])
+                ->perPageOptions([2, 5, 10, 25])->defaultPerPage(10)
                 ->withQueryPrefix($request->boolean('prefixed') ? 'users_' : null),
         ]);
     }

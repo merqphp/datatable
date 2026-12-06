@@ -74,13 +74,14 @@ createApp({ render: () => h(App, props) })
 
 ## Table layout
 
-This example uses local components for the header, rows and pagination footer so you can see each part on its own. You can also place their contents directly inside `DataTableRoot` or group them differently to fit your application.
+This example uses local components for the toolbar, header, rows and pagination footer so you can see each part on its own. You can also place their contents directly inside `DataTableRoot` or group them differently to fit your application. For the toolbar example, see [Search and filters](./search-and-filters.md#search-and-filter-toolbar).
 
 ::: code-group
 
 ```tsx [React]
 import { DataTableRoot, type DataTableValue } from '@merq/datatable/react'
 
+import DataTableToolbar from './DataTableToolbar'
 import DataTableHeader from './DataTableHeader'
 import DataTableRow from './DataTableRow'
 import DataTablePagination from './DataTablePagination'
@@ -90,6 +91,7 @@ export default function DataTable({ table }: { table: DataTableValue }) {
     <DataTableRoot table={table}>
       {({ columns, rows }) => (
         <>
+          <DataTableToolbar />
           <table>
             <DataTableHeader columns={columns} />
             <tbody>
@@ -109,6 +111,7 @@ export default function DataTable({ table }: { table: DataTableValue }) {
 ```vue [Vue]
 <template>
   <DataTableRoot :table="table" v-slot="{ columns, rows }">
+    <DataTableToolbar />
     <table>
       <DataTableHeader :columns="columns" />
       <tbody>
@@ -122,6 +125,7 @@ export default function DataTable({ table }: { table: DataTableValue }) {
 <script setup lang="ts">
 import { DataTableRoot, type DataTableValue } from '@merq/datatable/vue'
 
+import DataTableToolbar from './DataTableToolbar.vue'
 import DataTableHeader from './DataTableHeader.vue'
 import DataTableRow from './DataTableRow.vue'
 import DataTablePagination from './DataTablePagination.vue'
@@ -133,6 +137,7 @@ defineProps<{ table: DataTableValue }>()
 ```vue [Vue + Reka UI]
 <template>
   <DataTableRoot :table="table" v-slot="{ columns, rows }">
+    <DataTableToolbar />
     <table>
       <DataTableHeader :columns="columns" />
       <tbody>
@@ -146,6 +151,7 @@ defineProps<{ table: DataTableValue }>()
 <script setup lang="ts">
 import { DataTableRoot, type DataTableValue } from '@merq/datatable/vue/reka'
 
+import DataTableToolbar from './DataTableToolbar.vue'
 import DataTableHeader from './DataTableHeader.vue'
 import DataTableRow from './DataTableRow.vue'
 import DataTablePagination from './DataTablePagination.vue'

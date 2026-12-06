@@ -1,4 +1,13 @@
 export type {
+  SelectValue,
+  RangeValue,
+  RangeOperator,
+  DataTableRangeFilterControl,
+  DataTableSelectFilterControl,
+  DataTableFilterValue,
+  DataTableFilterControl,
+  DataTableFiltersControl,
+  DataTableSearchControl,
   DataTableCellValue,
   DataTableColumnValue,
   DataTableRowValue,

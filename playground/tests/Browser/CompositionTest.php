@@ -20,3 +20,23 @@ it('composes custom elements while preserving content, attributes, events and re
 
     expect($page->script('document.activeElement.dataset.composed'))->toBe('cell');
 })->with('frontends');
+
+it('connects custom search and clear elements to their table', function (string $frontend) {
+    $page = visit("/{$frontend}/composition?search=Ada&status=active")
+        ->assertValue('[data-composed="search"]', 'Ada')
+        ->assertAttribute('[data-composed="clear"]', 'type', 'button');
+
+    $page->click('[data-composed="clear"]')
+        ->assertMissing('[data-composed="clear"]')
+        ->assertQueryStringMissing('status')
+        ->assertValue('[data-composed="search"]', 'Ada');
+
+    $page->fill('[data-composed="search"]', 'Grace')
+        ->assertQueryStringHas('search', 'Grace')
+        ->assertMissing('tbody tr');
+
+    $page->back()
+        ->assertValue('[data-composed="search"]', 'Ada')
+        ->assertSee('Ada Lovelace')
+        ->assertNoJavaScriptErrors();
+})->with('frontends');

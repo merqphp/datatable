@@ -1,3 +1,4 @@
+import type { TableControls } from '../shared/filter'
 import { createContext, useContext } from 'react'
 import type { DataTableCellValue, DataTablePaginationValue } from '../shared'
 
@@ -5,6 +6,8 @@ import type { DataTableCellValue, DataTablePaginationValue } from '../shared'
  * Internal operations shared by the root and its rows.
  */
 interface DataTableContextValue {
+  controls: TableControls
+
   /**
    * Retrieve the ordered cells of a row.
    */

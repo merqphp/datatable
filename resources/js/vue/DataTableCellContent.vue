@@ -4,7 +4,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { resolveCellComponent } from '../shared/components'
+import { resolveComponent } from '../shared/components'
 import { useDataTableComponents } from './components'
 import type { DataTableCellContentProps } from './types'
 
@@ -20,5 +20,5 @@ const components = useDataTableComponents()
 /**
  * Consumer component matching the current cell definition.
  */
-const component = computed(() => resolveCellComponent(components, props.cell.component))
+const component = computed(() => resolveComponent(components, props.cell.component))
 </script>

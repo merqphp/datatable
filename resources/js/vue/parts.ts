@@ -1,4 +1,4 @@
-import { usePart } from '@ui-sdk/vue/primitive'
+import { usePart, type PartSlots } from '@ui-sdk/vue/primitive'
 import { defineComponent, h, useId, type SlotsType, type VNode } from 'vue'
 import {
   paginationButtonState,
@@ -105,3 +105,41 @@ export const DataTablePaginationPrevious = paginationButton(
   'prevPageUrl',
 )
 export const DataTablePaginationNext = paginationButton('DataTablePaginationNext', 'nextPageUrl')
+
+export const DataTableSearchInput = defineComponent(
+  () => {
+    const { controls } = useDataTableContext()
+    const id = useId()
+    return usePart(
+      tablePrimitive,
+      'search-input',
+      () => ({ id, search: controls.value.search }),
+      undefined,
+      tableElements['search-input'],
+    )
+  },
+  {
+    name: 'DataTableSearchInput',
+    inheritAttrs: false,
+    slots: Object as PartSlots<typeof tablePrimitive, 'search-input'>,
+  },
+)
+
+export const DataTableClearFilterButton = defineComponent(
+  () => {
+    const { controls } = useDataTableContext()
+    const id = useId()
+    return usePart(
+      tablePrimitive,
+      'clear-filter-button',
+      () => ({ id, selection: controls.value.selection }),
+      undefined,
+      tableElements['clear-filter-button'],
+    )
+  },
+  {
+    name: 'DataTableClearFilterButton',
+    inheritAttrs: false,
+    slots: Object as PartSlots<typeof tablePrimitive, 'clear-filter-button'>,
+  },
+)

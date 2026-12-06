@@ -1,0 +1,41 @@
+import { useId, useState } from 'react'
+import type { DataTableSelectFilterControl } from '@merq/datatable/react'
+import { chooseOption, selectedValues } from '../../../../filterPresentation'
+
+export default function SelectFilter(filter: DataTableSelectFilterControl) {
+  const group = useId()
+  const [query, setQuery] = useState('')
+  const options = filter.options.filter((option) =>
+    option.label.toLowerCase().includes(query.trim().toLowerCase()),
+  )
+  const selected = selectedValues(filter)
+  return (
+    <>
+      {filter.multiple && (
+        <input
+          className="filter-query"
+          aria-label={`Find ${filter.title} options`}
+          placeholder="Find an option…"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+      )}
+      <fieldset className="filter-options">
+        <legend className="sr-only">{filter.title}</legend>
+        {options.map((option) => (
+          <label key={option.value} className="filter-option">
+            <input
+              type={filter.multiple ? 'checkbox' : 'radio'}
+              name={group}
+              value={option.value}
+              checked={selected.includes(option.value)}
+              onChange={() => chooseOption(filter, option.value)}
+            />
+            {option.label}
+          </label>
+        ))}
+        {!options.length && <p className="px-2 py-1 text-slate-500">No matching options.</p>}
+      </fieldset>
+    </>
+  )
+}

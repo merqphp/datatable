@@ -13,7 +13,7 @@ import type {
 } from '../shared'
 
 /**
- * Consumer components accepting props defined by their PHP columns.
+ * Consumer components accepting props defined by their PHP columns and filters.
  */
 export type DataTableComponents = Readonly<Record<string, ComponentType<any>>>
 
@@ -22,7 +22,7 @@ export type DataTableComponents = Readonly<Record<string, ComponentType<any>>>
  */
 export interface DataTableProviderProps {
   /**
-   * Cell components supplied by the consumer.
+   * Cell and filter components supplied by the consumer.
    */
   components: DataTableComponents
 

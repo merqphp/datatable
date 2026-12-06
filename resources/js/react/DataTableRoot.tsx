@@ -1,6 +1,7 @@
 import { tableFeatures, useTable } from '@tanstack/react-table'
-import { useMemo } from 'react'
+import { useMemo, useSyncExternalStore } from 'react'
 import type { DataTableCellValue, DataTableRowValue } from '../shared'
+import { tableControls } from '../shared/filter'
 import { parts } from './parts'
 import { DataTableContext } from './context'
 import { useFilter } from './useFilter'
@@ -69,18 +70,22 @@ export function DataTableRoot<ResourceValue = unknown>({
     resetQuery: pagination ? [pagination.pageName] : [],
   })
 
+  const draft = useSyncExternalStore(filter.subscribe, filter.snapshot, filter.snapshot)
+  const controls = tableControls(value, draft, filter)
+
   /**
    * Apply an allowed page size through the table's filter.
    */
   function setPerPage(value: number) {
     if (pagination && pagination.perPageOptions.includes(value)) {
-      filter.update({ [pagination.perPageName]: value })
+      filter.update({ [pagination.perPageName]: String(value) })
     }
   }
 
   return (
     <DataTableContext
       value={{
+        controls,
         pagination,
         visit: filter.visit,
         setPerPage,

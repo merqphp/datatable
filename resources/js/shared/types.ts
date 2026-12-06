@@ -123,10 +123,84 @@ export interface DataTablePaginationValue {
   lastPageUrl: string | null
 }
 
+export type SelectValue = string | string[] | null
+
+interface FilterDefinition {
+  name: string
+  title: string
+  field: string
+  component: string
+}
+
+export interface DataTableSelectFilterValue extends FilterDefinition {
+  multiple: boolean
+  options: { value: string; label: string }[]
+  value: SelectValue
+}
+
+export type RangeOperator = 'between' | 'notBetween' | 'eq' | 'lt' | 'lte' | 'gt' | 'gte'
+
+export interface RangeValue {
+  operator?: RangeOperator
+  value?: string
+  from?: string
+  to?: string
+}
+
+export interface DataTableRangeFilterValue extends FilterDefinition {
+  inputType: 'number' | 'date'
+  value: RangeValue | null
+}
+
+export type DataTableFilterValue = DataTableSelectFilterValue | DataTableRangeFilterValue
+
+export interface DataTableSelectFilterControl extends Omit<DataTableSelectFilterValue, 'value'> {
+  modelValue: SelectValue
+  update: (value: SelectValue) => void
+  clear: () => void
+}
+
+interface RangeInputProps {
+  name: string
+  type: 'number' | 'date'
+  step?: string
+  value: string
+  onInput: (event: { currentTarget: EventTarget | null }) => void
+}
+
+export interface DataTableRangeFilterControl extends Omit<DataTableRangeFilterValue, 'value'> {
+  modelValue: RangeValue | null
+  update: (value: RangeValue | null) => void
+  clear: () => void
+  operator: RangeOperator
+  setOperator: (operator: RangeOperator) => void
+  isInterval: boolean
+  operand: RangeInputProps
+  from: RangeInputProps
+  to: RangeInputProps
+}
+
+export type DataTableFilterControl = DataTableSelectFilterControl | DataTableRangeFilterControl
+
+export interface DataTableSearchControl {
+  modelValue: string
+  update: (value: string) => void
+  clear: () => void
+}
+
+export interface DataTableFiltersControl {
+  filters: DataTableFilterControl[]
+  applied: boolean
+  reset: () => void
+}
+
 /**
  * Table data provided by the backend through Inertia.
  */
 export interface DataTableValue<ResourceValue = unknown> {
+  search?: { field: string; value: string }
+  filters?: DataTableFilterValue[]
+
   /**
    * Column definitions in display order.
    */

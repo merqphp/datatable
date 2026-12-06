@@ -1,0 +1,32 @@
+import {
+  DataTableClearFilterButton,
+  DataTableFilter,
+  DataTableFilters,
+  DataTableSearchInput,
+} from '@merq/datatable/react'
+
+import FilterPopover from './filters/FilterPopover'
+
+export default function DataTableToolbar() {
+  return (
+    <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
+      <DataTableSearchInput
+        aria-label="Search"
+        placeholder="Search…"
+        className="rounded-md border border-gray-300 px-2 py-1.5"
+      />
+      <DataTableFilters>
+        {({ filters }) =>
+          filters.map((filter) => (
+            <FilterPopover key={filter.name} filter={filter}>
+              <DataTableFilter filter={filter} />
+            </FilterPopover>
+          ))
+        }
+      </DataTableFilters>
+      <DataTableClearFilterButton className="filter-reset">
+        Clear filters
+      </DataTableClearFilterButton>
+    </div>
+  )
+}

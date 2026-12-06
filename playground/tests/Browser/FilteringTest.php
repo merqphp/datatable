@@ -1,0 +1,184 @@
+<?php
+
+use App\Models\User;
+use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
+use Merq\DataTable\Columns\Text;
+use Merq\DataTable\Filters\Select;
+use Merq\DataTable\Table;
+
+it('combines search and a select filter, resets its page and restores history', function (string $frontend) {
+    User::factory()->create(['name' => 'Taylor One']);
+    User::factory()->unverified()->create(['name' => 'Taylor Two']);
+    User::factory()->create(['name' => 'Someone Else']);
+
+    $page = visit("/{$frontend}/users?prefixed=1&users_page=2&users_limit=2&keep=yes")
+        ->assertSee('Someone Else')
+        ->assertDontSee('Clear filters');
+
+    $page->fill('input[type="search"]', 'Taylor')
+        ->click('button[data-filter="verification"]')
+        ->check('input[value="unverified"]')
+        ->keys('input[value="unverified"]', 'Escape')
+        ->assertSee('Taylor Two')
+        ->assertDontSee('Taylor One')
+        ->assertDontSee('Someone Else')
+        ->assertQueryStringHas('users_search', 'Taylor')
+        ->assertQueryStringHas('users_verification', 'unverified')
+        ->assertQueryStringMissing('users_page')
+        ->assertQueryStringHas('keep', 'yes');
+
+    $page->click('Clear filters')
+        ->assertSee('Taylor One')
+        ->assertSee('Taylor Two')
+        ->assertDontSee('Someone Else')
+        ->assertDontSee('Clear filters')
+        ->assertQueryStringMissing('users_verification')
+        ->assertQueryStringHas('users_search', 'Taylor');
+
+    $page->back()
+        ->assertSee('Taylor Two')
+        ->assertDontSee('Taylor One')
+        ->assertValue('input[type="search"]', 'Taylor')
+        ->click('button[data-filter="verification"]')
+        ->assertChecked('input[value="unverified"]')
+        ->assertNoJavaScriptErrors();
+})->with('frontends');
+
+it('restores a bookmarked multiple selection and replaces its full set of values', function (string $frontend) {
+    Route::middleware('web')->get('/{frontend}/filter-test', fn (string $frontend) =>
+        Inertia::render($frontend === 'vue-reka' ? 'Reka/Users' : 'Users', [
+            'users' => Table::make([
+                ['name' => 'First row', 'status' => 'open'],
+                ['name' => 'Second row', 'status' => 'paid'],
+                ['name' => 'Third row', 'status' => 'closed'],
+            ])->column(Text::make('Name'))->filter(
+                Select::make('Status', 'status')->multiple()
+                    ->options(['open' => 'Open', 'paid' => 'Paid', 'closed' => 'Closed'])
+            ),
+        ]));
+
+    $page = visit("/{$frontend}/filter-test?status[0]=open&status[1]=paid")
+        ->assertMissing('input[type="search"]')
+        ->assertSee('First row')
+        ->assertSee('Second row')
+        ->assertDontSee('Third row')
+        ->assertSee('Open, Paid')
+        ->keys('button[data-filter="status"]', 'Enter')
+        ->assertChecked('input[value="open"]')
+        ->assertChecked('input[value="paid"]');
+
+    $page->uncheck('input[value="open"]')
+        ->fill('input[aria-label="Find Status options"]', 'clos')
+        ->assertMissing('input[value="paid"]')
+        ->check('input[value="closed"]')
+        ->keys('input[value="closed"]', 'Escape')
+        ->assertAttribute('button[data-filter="status"]', 'aria-expanded', 'false')
+        ->assertScript('document.activeElement.dataset.filter', 'status')
+        ->assertDontSee('First row')
+        ->assertSee('Second row')
+        ->assertSee('Third row');
+
+    $page->click('Clear filters')
+        ->assertSee('First row')
+        ->assertSee('Second row')
+        ->assertSee('Third row')
+        ->assertNoJavaScriptErrors();
+})->with('frontends');
+
+it('combines the directory filters and restores both range inputs from history', function (string $frontend) {
+    $this->seed();
+    $page = visit("/{$frontend}/users?prefixed=1&keep=yes")
+        ->assertSee('Page 1 of 6')
+        ->assertCount('thead > tr > th', 7)
+        ->assertCount('tbody > tr', 10);
+
+    $page->click('button[data-filter="team"]')
+        ->check('input[value="Design"]')
+        ->check('input[value="Engineering"]')
+        ->click('button[data-filter="active"]')
+        ->check('input[value="0"]')
+        ->click('button[data-filter="projects"]')
+        ->fill('input[name="users_projects[from]"]', '10')
+        ->click('button[data-filter="joined"]')
+        ->fill('input[name="users_joined[from]"]', '2025-03-01')
+        ->fill('input[name="users_joined[to]"]', '2025-07-20')
+        ->assertSee('Samir Chen')
+        ->assertSee('Theo Novak')
+        ->assertCount('tbody > tr', 2)
+        ->assertQueryStringHas('keep', 'yes');
+
+    $page->click('button[data-filter="projects"]')
+        ->fill('input[name="users_projects[to]"]', '10')
+        ->assertDontSee('Samir Chen')
+        ->assertCount('tbody > tr', 1)
+        ->assertSee('Theo Novak');
+
+    $page->click('Clear filters')
+        ->assertCount('tbody > tr', 10)
+        ->assertDontSee('Clear filters')
+        ->assertScript('Array.from(new URLSearchParams(location.search).keys()).some(key => key.startsWith("users_"))', false);
+
+    $page->back()
+        ->assertCount('tbody > tr', 1)
+        ->assertSee('Theo Novak')
+        ->click('button[data-filter="projects"]')
+        ->assertValue('input[name="users_projects[from]"]', '10')
+        ->assertValue('input[name="users_projects[to]"]', '10')
+        ->click('button[data-filter="joined"]')
+        ->assertValue('input[name="users_joined[to]"]', '2025-07-20')
+        ->click('Clear selection')
+        ->assertAttribute('button[data-filter="joined"]', 'aria-expanded', 'false')
+        ->assertScript('Array.from(new URLSearchParams(location.search).keys()).some(key => key.startsWith("users_joined"))', false)
+        ->assertQueryStringHas('users_active', '0')
+        ->assertNoJavaScriptErrors();
+})->with('frontends');
+
+it('changes numeric and calendar comparisons and restores them from history', function (string $frontend) {
+    foreach ([0, 5, 10] as $i => $projects) {
+        User::factory()->create([
+            'name' => 'Member '.$projects,
+            'projects' => $projects,
+            'created_at' => '2026-03-0'.($i + 1).' 23:59:59',
+        ]);
+    }
+
+    $comparison = '[role="dialog"] select';
+    $page = visit("/{$frontend}/users?prefixed=1&keep=yes")
+        ->click('button[data-filter="projects"]')
+        ->select($comparison, 'gt')
+        ->assertMissing('input[name="users_projects[to]"]')
+        ->assertDontSee('Clear filters')
+        ->fill('input[name="users_projects[value]"]', '5')
+        ->assertCount('tbody > tr', 1)
+        ->assertSee('Member 10')
+        ->select($comparison, 'gte')
+        ->assertCount('tbody > tr', 2)
+        ->assertSee('Member 5');
+
+    $page->click('button[data-filter="joined"]')
+        ->select($comparison, 'lte')
+        ->fill('input[name="users_joined[value]"]', '2026-03-02')
+        ->assertCount('tbody > tr', 1)
+        ->assertSee('Member 5')
+        ->select($comparison, 'lt')
+        ->assertSee('No users found.')
+        ->keys($comparison, 'Escape')
+        ->assertSee('Before 2026-03-02');
+
+    $page->back()
+        ->assertCount('tbody > tr', 1)
+        ->assertSee('On or before 2026-03-02')
+        ->click('button[data-filter="joined"]')
+        ->assertSelected($comparison, 'lte')
+        ->assertValue('input[name="users_joined[value]"]', '2026-03-02')
+        ->select($comparison, 'notBetween')
+        ->assertValue('input[name="users_joined[to]"]', '2026-03-02')
+        ->assertCount('tbody > tr', 1)
+        ->assertSee('Member 10')
+        ->click('Clear selection')
+        ->assertSee('Member 5')
+        ->assertSee('Member 10')
+        ->assertQueryStringHas('keep', 'yes')
+        ->assertNoJavaScriptErrors();
+})->with('frontends');

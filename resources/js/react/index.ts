@@ -22,3 +22,11 @@ export type {
   DataTablePaginationButtonProps,
   DataTablePerPageProps,
 } from './types'
+
+export {
+  DataTableSearch,
+  DataTableSearchInput,
+  DataTableClearFilterButton,
+  DataTableFilter,
+  DataTableFilters,
+} from './filters'

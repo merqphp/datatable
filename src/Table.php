@@ -12,8 +12,11 @@ use Inertia\PropertyContext;
 use Inertia\ProvidesInertiaProperty;
 use InvalidArgumentException;
 use LogicException;
+use Merq\DataTable\Contracts\Filterable;
 use Merq\DataTable\Contracts\Paginatable;
 use Merq\DataTable\Contracts\Source;
+use Merq\DataTable\Filters\Search;
+use Merq\DataTable\Filters\Filter;
 use Merq\DataTable\Sources\CollectionSource;
 use Merq\DataTable\Sources\EloquentSource;
 
@@ -52,6 +55,84 @@ class Table implements ProvidesInertiaProperty
      * Prefix separating this table's query parameters from other tables.
      */
     protected ?string $queryPrefix = null;
+
+    protected ?Search $search = null;
+
+    /** @var array<string, Filter>|null */
+    protected ?array $filterDefinitions = null;
+
+    /** @var list<Filter> */
+    protected array $additionalFilters = [];
+
+    /** @param list<string>|Closure $attributes */
+    public function searchable(array|Closure $attributes): static
+    {
+        $this->search = $attributes === [] ? null : new Search($attributes);
+
+        return $this;
+    }
+
+    /** @return array<array-key, Filter|null> */
+    public function filters(): array
+    {
+        return [];
+    }
+
+    public function filter(Filter $filter): static
+    {
+        $this->additionalFilters[] = $filter;
+        $this->filterDefinitions = null;
+
+        return $this;
+    }
+
+    public function withFilters(iterable $filters): static
+    {
+        foreach ($filters as $filter) {
+            if ($filter !== null) {
+                $this->filter($filter);
+            }
+        }
+
+        return $this;
+    }
+
+    /** @return array<string, Filter> */
+    protected function getFilters(): array
+    {
+        if ($this->filterDefinitions === null) {
+            $this->filterDefinitions = [];
+            foreach ([...$this->filters(), ...$this->additionalFilters] as $filter) {
+                if ($filter !== null) {
+                    $this->filterDefinitions[$filter->getName()] = $filter;
+                }
+            }
+        }
+
+        return $this->filterDefinitions;
+    }
+
+    /** Resolve the configured controls against this request's query. */
+    protected function filterValues(Request $request): iterable
+    {
+        $query = $request->query();
+
+        if ($this->search !== null) {
+            $field = $this->qualifyQueryField('search');
+            $term = is_string($query[$field] ?? null) ? trim($query[$field]) : '';
+            yield [$this->search, $field, $term];
+        }
+
+        foreach ($this->getFilters() as $filter) {
+            $name = $filter->getName();
+            if (! preg_match('/^[a-zA-Z0-9_-]+$/D', $name) || in_array($name, ['page', 'limit', 'search'], true)) {
+                throw new InvalidArgumentException("Invalid filter name [{$name}].");
+            }
+
+            $field = $this->qualifyQueryField($name);
+            yield [$filter, $field, $filter->resolve($query[$field] ?? null)];
+        }
+    }
 
     /**
      * Create a table instance with an optional data source.
@@ -112,7 +193,19 @@ class Table implements ProvidesInertiaProperty
      */
     public function getResult(?Request $request = null): SourceResult
     {
+        $request ??= request();
         $source = $this->getSource();
+
+        foreach ($this->filterValues($request) as [$filter, , $value]) {
+            if ($value === null || $value === [] || $value === '') {
+                continue;
+            }
+
+            if (! $source instanceof Filterable) {
+                throw new LogicException('The table source must implement Filterable to apply search or filters.');
+            }
+            $source = $source->filtered(fn ($items) => $filter->apply($items, $value));
+        }
 
         if (! ($this->paginate ?? $source instanceof Paginatable)) {
             return $source->get();
@@ -122,7 +215,6 @@ class Table implements ProvidesInertiaProperty
             throw new LogicException('The table source must implement Paginatable to enable pagination.');
         }
 
-        $request ??= request();
         $defaultPerPage = $this->getDefaultPerPage();
         $perPage = $this->resolvePositiveInteger($request->query($this->qualifyQueryField('limit')));
         $page = $this->resolvePositiveInteger($request->query($this->qualifyQueryField('page'))) ?? 1;
@@ -363,6 +455,14 @@ class Table implements ProvidesInertiaProperty
     public function toInertiaProperty(PropertyContext $context): array
     {
         $result = $this->getResult($context->request);
+        $controls = [];
+        foreach ($this->filterValues($context->request) as [$filter, $field, $value]) {
+            if ($filter instanceof Search) {
+                $controls['search'] = ['field' => $field, 'value' => $value];
+            } else {
+                $controls['filters'][] = $filter->toView($field, $value);
+            }
+        }
 
         return [
             'columns' => $this->getColumns()->all()
@@ -374,6 +474,7 @@ class Table implements ProvidesInertiaProperty
                 ->values()
                 ->all(),
             'pagination' => $this->renderPagination($result->pagination, $context->request),
+            ...$controls,
         ];
     }
 }

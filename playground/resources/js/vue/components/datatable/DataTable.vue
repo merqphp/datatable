@@ -1,17 +1,21 @@
 <template>
   <DataTableRoot :table="table" :reload-only="reloadOnly" v-slot="{ columns, rows }">
-    <table class="w-full border-collapse text-left text-sm" v-bind="$attrs">
-      <DataTableHeader :columns="columns" />
-      <tbody>
-        <DataTableRow v-for="row in rows" :key="row.key" :row="row" />
-      </tbody>
-    </table>
+    <DataTableToolbar />
+    <div class="overflow-x-auto">
+      <table class="w-full border-collapse text-left text-sm" v-bind="$attrs">
+        <DataTableHeader :columns="columns" />
+        <tbody>
+          <DataTableRow v-for="row in rows" :key="row.key" :row="row" />
+        </tbody>
+      </table>
+    </div>
     <DataTablePagination />
   </DataTableRoot>
 </template>
 
 <script setup lang="ts">
 import { DataTableRoot, type DataTableValue } from '@merq/datatable/vue'
+import DataTableToolbar from './DataTableToolbar.vue'
 import DataTableHeader from './DataTableHeader.vue'
 import DataTableRow from './DataTableRow.vue'
 import DataTablePagination from './DataTablePagination.vue'

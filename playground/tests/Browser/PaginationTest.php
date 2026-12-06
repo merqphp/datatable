@@ -10,7 +10,7 @@ it('paginates each source through Inertia and resets the page when its size chan
         ]);
     }
 
-    $page = visit("/{$frontend}/users?source={$source}&keep=example")
+    $page = visit("/{$frontend}/users?source={$source}&limit=2&keep=example")
         ->assertSee('User 01')
         ->assertSee('User 02')
         ->assertDontSee('User 03')

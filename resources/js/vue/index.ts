@@ -9,6 +9,8 @@ export { default as DataTablePerPage } from './DataTablePerPage.vue'
 export {
   DataTableCell,
   DataTableHeading,
+  DataTableSearchInput,
+  DataTableClearFilterButton,
   DataTablePagination,
   DataTablePaginationNext,
   DataTablePaginationPrevious,
@@ -28,3 +30,7 @@ export type {
   DataTablePaginationProps,
   DataTablePaginationButtonProps,
 } from './types'
+
+export { default as DataTableSearch } from './DataTableSearch.vue'
+export { default as DataTableFilter } from './DataTableFilter.vue'
+export { default as DataTableFilters } from './DataTableFilters.vue'

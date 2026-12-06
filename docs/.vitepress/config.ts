@@ -8,6 +8,7 @@ export default defineConfig({
     sidebar: [
       { text: 'Introduction', link: '/' },
       { text: 'Compose a DataTable', link: '/frontend-table' },
+      { text: 'Search and filters', link: '/search-and-filters' },
     ],
     search: {
       provider: 'local',

@@ -7,7 +7,7 @@ import type { DataTableComponents, DataTablePluginOptions } from './types'
 const dataTableComponentsKey: InjectionKey<DataTableComponents> = Symbol('DataTableComponents')
 
 /**
- * Provide consumer cell components to a Vue application.
+ * Provide consumer cell and filter components to a Vue application.
  */
 export const DataTablePlugin: Plugin<[DataTablePluginOptions]> = {
   install(app, { components }) {

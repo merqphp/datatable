@@ -36,7 +36,7 @@ it('keeps column headings when rows are added and removed', function (string $fr
     $page = visit("/{$frontend}/users")
         ->assertSee('Name')
         ->assertSee('Email')
-        ->assertSee('No users yet.')
+        ->assertSee('No users found.')
         ->assertMissing('tbody tr');
 
     $user = User::factory()->create([
@@ -47,14 +47,14 @@ it('keeps column headings when rows are added and removed', function (string $fr
     $page->click('Reload users')
         ->assertSee('Ada Lovelace')
         ->assertSee('ada@example.com')
-        ->assertDontSee('No users yet.');
+        ->assertDontSee('No users found.');
 
     $user->delete();
 
     $page->click('Reload users')
         ->assertSee('Name')
         ->assertSee('Email')
-        ->assertSee('No users yet.')
+        ->assertSee('No users found.')
         ->assertDontSee('Ada Lovelace')
         ->assertMissing('tbody tr')
         ->assertNoJavaScriptErrors();

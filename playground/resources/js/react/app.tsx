@@ -3,15 +3,20 @@ import { DataTableProvider, type DataTableComponents } from '@merq/datatable/rea
 import { createInertiaApp, type ResolvedComponent } from '@inertiajs/react'
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers'
 import { createRoot } from 'react-dom/client'
+import SelectFilter from './components/datatable/filters/SelectFilter'
+import RangeFilter from './components/datatable/filters/RangeFilter'
 import TextCell from './components/datatable/columns/TextCell'
 import EmailCell from './components/datatable/columns/EmailCell'
 
 /**
- * Cell renderers owned by the playground application.
+ * Renderers owned by the playground application.
  */
 const components = {
   'DataTable::Columns/Text': TextCell,
   'App::Columns/Email': EmailCell,
+  'DataTable::Filters/Select': SelectFilter,
+  'DataTable::Filters/NumberRange': RangeFilter,
+  'DataTable::Filters/DateRange': RangeFilter,
 } satisfies DataTableComponents
 
 createInertiaApp({

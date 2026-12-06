@@ -2,13 +2,14 @@
 
 namespace Merq\DataTable\Sources;
 
+use Closure;
 use Illuminate\Support\Collection;
+use Merq\DataTable\Contracts\Filterable;
 use Merq\DataTable\Contracts\Paginatable;
-use Merq\DataTable\Contracts\Source;
 use Merq\DataTable\Pagination;
 use Merq\DataTable\SourceResult;
 
-class CollectionSource implements Source, Paginatable
+class CollectionSource implements Filterable, Paginatable
 {
     /**
      * Items stored with their original source keys.
@@ -25,6 +26,11 @@ class CollectionSource implements Source, Paginatable
     public function __construct(array|Collection $items)
     {
         $this->items = new Collection($items);
+    }
+
+    public function filtered(Closure $constraint): static
+    {
+        return new static($constraint(new Collection($this->items)));
     }
 
     /**

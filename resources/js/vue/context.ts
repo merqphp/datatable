@@ -1,3 +1,4 @@
+import type { TableControls } from '../shared/filter'
 import { inject, provide, type InjectionKey, type ComputedRef } from 'vue'
 import type { DataTableCellValue, DataTablePaginationValue } from '../shared'
 
@@ -5,6 +6,8 @@ import type { DataTableCellValue, DataTablePaginationValue } from '../shared'
  * Internal operations shared by the root and its rows.
  */
 interface DataTableContext {
+  controls: ComputedRef<TableControls>
+
   /**
    * Retrieve the ordered cells of a row.
    */

@@ -5,7 +5,7 @@ import DataTable from '../components/datatable/DataTable'
 
 export default function Users({ users }: { users: DataTableValue<User> }) {
   return (
-    <main className="mx-auto max-w-5xl space-y-6 p-6 text-gray-950">
+    <main className="mx-auto max-w-7xl space-y-6 p-6 text-gray-950">
       <Head title="Users — React" />
       <h1 className="text-2xl font-semibold">DataTable Playground</h1>
       <nav aria-label="Frontend" className="flex gap-4 text-sm">
@@ -33,7 +33,7 @@ export default function Users({ users }: { users: DataTableValue<User> }) {
 
       <DataTable table={users} reloadOnly={['users']} aria-label="Users" />
 
-      {users.rows.length === 0 && <p className="text-sm text-gray-500">No users yet.</p>}
+      {users.rows.length === 0 && <p className="text-sm text-gray-500">No users found.</p>}
     </main>
   )
 }

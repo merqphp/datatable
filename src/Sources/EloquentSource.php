@@ -2,13 +2,14 @@
 
 namespace Merq\DataTable\Sources;
 
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
+use Merq\DataTable\Contracts\Filterable;
 use Merq\DataTable\Contracts\Paginatable;
-use Merq\DataTable\Contracts\Source;
 use Merq\DataTable\Pagination;
 use Merq\DataTable\SourceResult;
 
-class EloquentSource implements Source, Paginatable
+class EloquentSource implements Filterable, Paginatable
 {
     /**
      * Create a data source from an Eloquent builder.
@@ -19,6 +20,11 @@ class EloquentSource implements Source, Paginatable
          */
         protected Builder $builder,
     ) {}
+
+    public function filtered(Closure $constraint): static
+    {
+        return new static($constraint(clone $this->builder));
+    }
 
     /**
      * Retrieve the underlying Eloquent builder.

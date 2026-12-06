@@ -1,5 +1,10 @@
+import { updateSearchFromInput } from './filter'
 import { definePrimitive } from '@ui-sdk/core'
-import type { DataTablePaginationValue } from './types'
+import type {
+  DataTableFiltersControl,
+  DataTablePaginationValue,
+  DataTableSearchControl,
+} from './types'
 
 export type PageDestination = 'prevPageUrl' | 'nextPageUrl'
 
@@ -18,6 +23,8 @@ export const tableElements = {
   cell: 'td',
   pagination: 'nav',
   'page-button': 'button',
+  'search-input': 'input',
+  'clear-filter-button': 'button',
 } as const
 
 export const tablePrimitive = definePrimitive({
@@ -29,6 +36,24 @@ export const tablePrimitive = definePrimitive({
     row: slot({}),
     cell: slot({}),
     pagination: slot({}),
+    'search-input': slot<{ search: DataTableSearchControl | null }>({
+      props: { id: 'id', search: 'value' },
+      present: (_, { props }) => !!props.search,
+      attrs: (_, { props }) => ({ type: 'search', value: props.search?.modelValue ?? '' }),
+      on: {
+        input: (event, { props }) => updateSearchFromInput(event, props.search),
+      },
+    }),
+    'clear-filter-button': slot<{ selection: DataTableFiltersControl }>({
+      props: { id: 'id', selection: 'value' },
+      present: (_, { props }) => props.selection.applied,
+      attrs: () => ({ type: 'button' }),
+      on: {
+        click: (event, { props }) => {
+          if (!event.defaultPrevented) props.selection.reset()
+        },
+      },
+    }),
     'page-button': slot<{
       target: string | null
       unavailable: boolean

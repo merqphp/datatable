@@ -18,7 +18,7 @@ export type DataTableComponents = Readonly<Record<string, Component>>
  */
 export interface DataTablePluginOptions {
   /**
-   * Cell components supplied by the consumer.
+   * Cell and filter components supplied by the consumer.
    */
   components: DataTableComponents
 }

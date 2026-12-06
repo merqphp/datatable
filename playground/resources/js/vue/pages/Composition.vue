@@ -1,7 +1,17 @@
 <template>
   <main class="mx-auto max-w-5xl space-y-6 p-6 text-gray-950">
     <h1 class="text-2xl font-semibold">Component composition</h1>
-    <DataTableRoot :table="compositionTable" v-slot="{ columns, rows }">
+    <DataTableRoot :table="table" v-slot="{ columns, rows }">
+      <DataTableSearchInput aria-label="Search">
+        <template #render="{ props }">
+          <input v-bind="props" data-composed="search" />
+        </template>
+      </DataTableSearchInput>
+      <DataTableClearFilterButton>
+        <template #render="{ props }">
+          <button v-bind="props" data-composed="clear">Clear filters</button>
+        </template>
+      </DataTableClearFilterButton>
       <table aria-label="Composition" class="w-full border-collapse text-left text-sm">
         <thead>
           <tr>
@@ -13,7 +23,7 @@
           </tr>
         </thead>
         <tbody>
-          <DataTableRow :row="rows[0]!" class="border-b border-gray-200">
+          <DataTableRow v-if="rows[0]" :row="rows[0]" class="border-b border-gray-200">
             <template #render="{ props, children }">
               <CustomRow v-bind="props"><component :is="children" /></CustomRow>
             </template>
@@ -55,9 +65,17 @@
 </template>
 
 <script setup lang="ts">
-import { DataTableCell, DataTableHeading, DataTableRoot, DataTableRow } from '@merq/datatable/vue'
+import {
+  DataTableClearFilterButton,
+  DataTableSearchInput,
+  type DataTableValue,
+  DataTableCell,
+  DataTableHeading,
+  DataTableRoot,
+  DataTableRow,
+} from '@merq/datatable/vue'
 import { h, ref, useTemplateRef, type FunctionalComponent, type HTMLAttributes } from 'vue'
-import { compositionTable } from '../../composition'
+defineProps<{ table: DataTableValue }>()
 
 /**
  * Forward native attributes and slots from the headless row.
