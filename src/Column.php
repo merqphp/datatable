@@ -6,11 +6,13 @@ use Closure;
 use Illuminate\Support\Str;
 use Illuminate\Support\Traits\Conditionable;
 use InvalidArgumentException;
+use Merq\DataTable\Concerns\HasColumnWidths;
 use Merq\DataTable\Concerns\HasDisplayCondition;
 
 abstract class Column
 {
     use Conditionable;
+    use HasColumnWidths;
     use HasDisplayCondition;
 
     /**
@@ -182,6 +184,7 @@ abstract class Column
         return [
             'id' => $id,
             'title' => $this->getTitle(),
+            ...($this->sizing ? ['sizing' => $this->columnSizing()] : []),
         ];
     }
 

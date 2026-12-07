@@ -1,5 +1,5 @@
 <template>
-  <DataTableCell v-bind="props" class="px-4 py-3">
+  <DataTableCell v-bind="props" class="wrap-anywhere px-4 py-3">
     <template v-if="$slots.default" #default="slotProps">
       <slot v-bind="slotProps" />
     </template>

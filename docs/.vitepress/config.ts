@@ -10,6 +10,8 @@ export default defineConfig({
       { text: 'Data sources', link: '/data-sources' },
       { text: 'Compose a DataTable', link: '/frontend-table' },
       { text: 'Row resources and selection', link: '/row-selection' },
+      { text: 'Table actions', link: '/actions' },
+      { text: 'Table settings', link: '/column-settings' },
       { text: 'Search and filters', link: '/search-and-filters' },
     ],
     search: {

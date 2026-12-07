@@ -14,7 +14,7 @@ it('preserves the other table across partial reloads, pagination and history', f
     $search = $active.' input[type="search"]';
     $checkbox = $inactive.' input[aria-label="Select row '.$ben->id.'"]';
 
-    $page = visit("/{$frontend}/tables?keep=yes")
+    $page = visit("/{$frontend}/users/eloquent?keep=yes")
         ->check($checkbox)
         ->assertPresent($active.' td:text-is("Alice")');
 
@@ -41,15 +41,18 @@ it('preserves the other table across partial reloads, pagination and history', f
         ->assertNoJavaScriptErrors();
 })->with('frontends');
 
-it('keeps pending searches when both tables are edited together', function (string $frontend) {
+it('keeps pending searches when both tables are edited together', function (string $frontend, string $source) {
     foreach (['Ada' => true, 'Alice' => true, 'Ben' => false, 'Beth' => false] as $name => $active) {
         User::factory()->create(compact('name', 'active'));
     }
 
-    visit("/{$frontend}/tables")
+    visit("/{$frontend}/users/{$source}")
         ->fill('section[aria-label="Active users"] input[type="search"]', 'Ada')
         ->fill('section[aria-label="Inactive users"] input[type="search"]', 'Ben')
         ->assertQueryStringHas('active_search', 'Ada')->assertQueryStringHas('inactive_search', 'Ben')
-        ->assertMissing('td:text-is("Alice")')->assertMissing('td:text-is("Beth")')
+        ->assertPresent('section[aria-label="Active users"] td:text-is("Ada")')
+        ->assertPresent('section[aria-label="Inactive users"] td:text-is("Ben")')
+        ->assertMissing('section[aria-label="Active users"] td:text-is("Alice")')
+        ->assertMissing('section[aria-label="Inactive users"] td:text-is("Beth")')
         ->assertNoJavaScriptErrors();
-})->with('frontends');
+})->with('frontends')->with(['eloquent', 'scout', 'collection']);

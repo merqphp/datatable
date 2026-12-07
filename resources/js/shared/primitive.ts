@@ -2,6 +2,7 @@ import { submitPageNumber } from './pagination'
 import { updateSearchFromInput } from './filter'
 import { definePrimitive } from '@ui-sdk/core'
 import type {
+  DataTableColumn,
   DataTableFiltersControl,
   DataTablePaginationValue,
   DataTableSearchControl,
@@ -9,6 +10,8 @@ import type {
 
 export const tableElements = {
   heading: 'th',
+  'column-resize-handle': 'span',
+  'column-reorder-handle': 'span',
   'selection-checkbox': 'input',
   footer: 'tfoot',
   row: 'tr',
@@ -28,6 +31,25 @@ export const tablePrimitive = definePrimitive({
   api: () => ({}),
   slots: (slot) => ({
     'selection-checkbox': slot({}),
+    'column-reorder-handle': slot<{ handle: DataTableColumn['reorder'] }>({
+      props: { id: 'id', handle: 'value' },
+      present: (_, { props }) => !!props.handle,
+      attrs: (_, { props }) => props.handle?.attrs ?? {},
+      on: {
+        pointerdown: (event, { props }) => props.handle?.start(event as PointerEvent),
+        keydown: (event, { props }) => props.handle?.keydown(event as KeyboardEvent),
+      },
+    }),
+    'column-resize-handle': slot<{ handle: DataTableColumn['resize'] }>({
+      props: { id: 'id', handle: 'value' },
+      present: (_, { props }) => !!props.handle,
+      attrs: (_, { props }) => props.handle?.attrs ?? {},
+      on: {
+        mousedown: (event, { props }) => props.handle?.start(event),
+        touchstart: (event, { props }) => props.handle?.start(event),
+        keydown: (event, { props }) => props.handle?.keydown(event as KeyboardEvent),
+      },
+    }),
     heading: slot({ attrs: () => ({ scope: 'col' }) }),
     footer: slot({}),
     row: slot({}),

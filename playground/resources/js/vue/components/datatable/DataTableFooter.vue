@@ -8,16 +8,20 @@
         :column="column"
         class="px-3 py-2"
       />
+      <td v-if="commands.hasRowActions" />
     </tr>
   </Footer>
 </template>
 
 <script setup lang="ts">
 import {
+  useDataTableCommands,
   useDataTableSelection,
   DataTableFooter as Footer,
   DataTableFooterCell,
 } from '@merq/datatable/vue'
 
 const selection = useDataTableSelection()
+
+const commands = useDataTableCommands()
 </script>

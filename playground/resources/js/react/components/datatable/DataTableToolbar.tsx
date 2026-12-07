@@ -1,4 +1,7 @@
+import DataTableSettings from './DataTableSettings'
+import DataTableActions from './DataTableActions'
 import {
+  useDataTableCommands,
   DataTableClearFilterButton,
   DataTableFilter,
   DataTableFilters,
@@ -8,6 +11,7 @@ import {
 import FilterPopover from './filters/FilterPopover'
 
 export default function DataTableToolbar() {
+  const commands = useDataTableCommands()
   return (
     <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
       <DataTableSearchInput
@@ -27,6 +31,9 @@ export default function DataTableToolbar() {
       <DataTableClearFilterButton className="rounded px-2 py-1 text-sm text-slate-600 hover:bg-slate-50">
         Clear filters
       </DataTableClearFilterButton>
+      {commands.layout && <DataTableSettings layout={commands.layout} />}
+      <DataTableActions actions={commands.actions()} />
+      {commands.error && <span role="alert">{commands.error}</span>}
     </div>
   )
 }

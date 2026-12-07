@@ -10,6 +10,8 @@ export { default as DataTablePerPage } from './DataTablePerPage.vue'
 export {
   DataTableCell,
   DataTableHeading,
+  DataTableColumnResizeHandle,
+  DataTableColumnReorderHandle,
   DataTableFooter,
   DataTableFooterCell,
   DataTableSorting,
@@ -45,5 +47,5 @@ export { default as DataTableFilters } from './DataTableFilters.vue'
 export { default as DataTableEmptyTable } from './DataTableEmptyTable.vue'
 export { default as DataTableEmptyResults } from './DataTableEmptyResults.vue'
 
-export { useDataTableSelection } from './context'
+export { useDataTableCommands, useDataTableSelection } from './context'
 export { default as DataTableSelectionCheckbox } from './DataTableSelectionCheckbox.vue'

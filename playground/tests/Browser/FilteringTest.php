@@ -13,33 +13,33 @@ it('combines search and a select filter, resets its page and restores history', 
     User::factory()->create(['name' => 'Someone Else']);
 
     $page = visit("/{$frontend}/users?prefixed=1&users_page=2&users_limit=2&keep=yes")
-        ->assertSee('Someone Else')
+        ->assertSeeIn('#directory', 'Someone Else')
         ->assertDontSee('Clear filters');
 
-    $page->fill('input[type="search"]', 'Taylor')
+    $page->fill('#directory input[type="search"]', 'Taylor')
         ->click('button[data-filter="verification"]')
         ->check('input[value="unverified"]')
         ->keys('input[value="unverified"]', 'Escape')
-        ->assertSee('Taylor Two')
-        ->assertDontSee('Taylor One')
-        ->assertDontSee('Someone Else')
+        ->assertSeeIn('#directory', 'Taylor Two')
+        ->assertDontSeeIn('#directory', 'Taylor One')
+        ->assertDontSeeIn('#directory', 'Someone Else')
         ->assertQueryStringHas('users_search', 'Taylor')
         ->assertQueryStringHas('users_verification', 'unverified')
         ->assertQueryStringMissing('users_page')
         ->assertQueryStringHas('keep', 'yes');
 
     $page->click('Clear filters')
-        ->assertSee('Taylor One')
-        ->assertSee('Taylor Two')
-        ->assertDontSee('Someone Else')
+        ->assertSeeIn('#directory', 'Taylor One')
+        ->assertSeeIn('#directory', 'Taylor Two')
+        ->assertDontSeeIn('#directory', 'Someone Else')
         ->assertDontSee('Clear filters')
         ->assertQueryStringMissing('users_verification')
         ->assertQueryStringHas('users_search', 'Taylor');
 
     $page->back()
-        ->assertSee('Taylor Two')
-        ->assertDontSee('Taylor One')
-        ->assertValue('input[type="search"]', 'Taylor')
+        ->assertSeeIn('#directory', 'Taylor Two')
+        ->assertDontSeeIn('#directory', 'Taylor One')
+        ->assertValue('#directory input[type="search"]', 'Taylor')
         ->click('button[data-filter="verification"]')
         ->assertChecked('input[value="unverified"]')
         ->assertNoJavaScriptErrors();
@@ -60,10 +60,10 @@ it('restores a bookmarked multiple selection and replaces its full set of values
         ]));
 
     $page = visit("/{$frontend}/filter-test?status[0]=open&status[1]=paid")
-        ->assertMissing('input[type="search"]')
-        ->assertSee('First row')
-        ->assertSee('Second row')
-        ->assertDontSee('Third row')
+        ->assertMissing('#directory input[type="search"]')
+        ->assertSeeIn('#directory', 'First row')
+        ->assertSeeIn('#directory', 'Second row')
+        ->assertDontSeeIn('#directory', 'Third row')
         ->assertSee('Open, Paid')
         ->keys('button[data-filter="status"]', 'Enter')
         ->assertChecked('input[value="open"]')
@@ -76,23 +76,23 @@ it('restores a bookmarked multiple selection and replaces its full set of values
         ->keys('input[value="closed"]', 'Escape')
         ->assertAttribute('button[data-filter="status"]', 'aria-expanded', 'false')
         ->assertScript('document.activeElement.dataset.filter', 'status')
-        ->assertDontSee('First row')
-        ->assertSee('Second row')
-        ->assertSee('Third row');
+        ->assertDontSeeIn('#directory', 'First row')
+        ->assertSeeIn('#directory', 'Second row')
+        ->assertSeeIn('#directory', 'Third row');
 
     $page->click('Clear filters')
-        ->assertSee('First row')
-        ->assertSee('Second row')
-        ->assertSee('Third row')
+        ->assertSeeIn('#directory', 'First row')
+        ->assertSeeIn('#directory', 'Second row')
+        ->assertSeeIn('#directory', 'Third row')
         ->assertNoJavaScriptErrors();
 })->with('frontends');
 
 it('combines the directory filters and restores both range inputs from history', function (string $frontend) {
     $this->seed();
     $page = visit("/{$frontend}/users?prefixed=1&keep=yes")
-        ->assertSee('Page 1 of 6')
-        ->assertCount('thead > tr > th', 8)
-        ->assertCount('tbody > tr', 10);
+        ->assertSeeIn('#directory', 'Page 1 of 6')
+        ->assertCount('#directory thead > tr > th', 9)
+        ->assertCount('#directory tbody > tr', 10);
 
     $page->click('button[data-filter="team"]')
         ->check('input[value="Design"]')
@@ -104,25 +104,25 @@ it('combines the directory filters and restores both range inputs from history',
         ->click('button[data-filter="joined"]')
         ->fill('input[name="users_joined[from]"]', '2025-03-01')
         ->fill('input[name="users_joined[to]"]', '2025-07-20')
-        ->assertSee('Samir Chen')
-        ->assertSee('Theo Novak')
-        ->assertCount('tbody > tr', 2)
+        ->assertSeeIn('#directory', 'Samir Chen')
+        ->assertSeeIn('#directory', 'Theo Novak')
+        ->assertCount('#directory tbody > tr', 2)
         ->assertQueryStringHas('keep', 'yes');
 
     $page->click('button[data-filter="projects"]')
         ->fill('input[name="users_projects[to]"]', '10')
-        ->assertDontSee('Samir Chen')
-        ->assertCount('tbody > tr', 1)
-        ->assertSee('Theo Novak');
+        ->assertDontSeeIn('#directory', 'Samir Chen')
+        ->assertCount('#directory tbody > tr', 1)
+        ->assertSeeIn('#directory', 'Theo Novak');
 
     $page->click('Clear filters')
-        ->assertCount('tbody > tr', 10)
+        ->assertCount('#directory tbody > tr', 10)
         ->assertDontSee('Clear filters')
         ->assertScript('Array.from(new URLSearchParams(location.search).keys()).some(key => key.startsWith("users_"))', false);
 
     $page->back()
-        ->assertCount('tbody > tr', 1)
-        ->assertSee('Theo Novak')
+        ->assertCount('#directory tbody > tr', 1)
+        ->assertSeeIn('#directory', 'Theo Novak')
         ->click('button[data-filter="projects"]')
         ->assertValue('input[name="users_projects[from]"]', '10')
         ->assertValue('input[name="users_projects[to]"]', '10')
@@ -151,35 +151,35 @@ it('changes numeric and calendar comparisons and restores them from history', fu
         ->assertMissing('input[name="users_projects[to]"]')
         ->assertDontSee('Clear filters')
         ->fill('input[name="users_projects[value]"]', '5')
-        ->assertCount('tbody > tr', 1)
-        ->assertSee('Member 10')
+        ->assertCount('#directory tbody > tr', 1)
+        ->assertSeeIn('#directory', 'Member 10')
         ->select($comparison, 'gte')
-        ->assertCount('tbody > tr', 2)
-        ->assertSee('Member 5');
+        ->assertCount('#directory tbody > tr', 2)
+        ->assertSeeIn('#directory', 'Member 5');
 
     $page->click('button[data-filter="joined"]')
         ->select($comparison, 'lte')
         ->fill('input[name="users_joined[value]"]', '2026-03-02')
-        ->assertCount('tbody > tr', 1)
-        ->assertSee('Member 5')
+        ->assertCount('#directory tbody > tr', 1)
+        ->assertSeeIn('#directory', 'Member 5')
         ->select($comparison, 'lt')
-        ->assertSee('No matching records.')
+        ->assertSeeIn('#directory', 'No matching records.')
         ->keys($comparison, 'Escape')
         ->assertSee('Before 2026-03-02');
 
     $page->back()
-        ->assertCount('tbody > tr', 1)
+        ->assertCount('#directory tbody > tr', 1)
         ->assertSee('On or before 2026-03-02')
         ->click('button[data-filter="joined"]')
         ->assertSelected($comparison, 'lte')
         ->assertValue('input[name="users_joined[value]"]', '2026-03-02')
         ->select($comparison, 'notBetween')
         ->assertValue('input[name="users_joined[to]"]', '2026-03-02')
-        ->assertCount('tbody > tr', 1)
-        ->assertSee('Member 10')
+        ->assertCount('#directory tbody > tr', 1)
+        ->assertSeeIn('#directory', 'Member 10')
         ->click('Clear selection')
-        ->assertSee('Member 5')
-        ->assertSee('Member 10')
+        ->assertSeeIn('#directory', 'Member 5')
+        ->assertSeeIn('#directory', 'Member 10')
         ->assertQueryStringHas('keep', 'yes')
         ->assertNoJavaScriptErrors();
 })->with('frontends');
@@ -189,23 +189,23 @@ it('shows dependent date controls and clears a previously selected hidden date',
     User::factory()->unverified()->create(['name' => 'Pending user']);
 
     visit("/{$frontend}/users/{$source}?verification=unverified&verified_on[from]=2025-01-01")
-        ->assertSee('Pending user')
+        ->assertSeeIn('#directory', 'Pending user')
         ->assertMissing('button[data-filter="verified_on"]')
         ->assertMissing('th:has-text("Verified on")')
         ->click('Clear filters')
-        ->assertSee('Verified user')
+        ->assertSeeIn('#directory', 'Verified user')
         ->assertScript('Array.from(new URLSearchParams(location.search).keys()).includes("verified_on[from]")', false)
         ->click('button[data-filter="verification"]')
         ->check('input[value="verified"]')
         ->keys('input[value="verified"]', 'Escape')
         ->assertPresent('button[data-filter="verified_on"]')
         ->assertPresent('th:has-text("Verified on")')
-        ->assertSee('2025-01-02')
-        ->assertDontSee('Pending user')
+        ->assertSeeIn('#directory', '2025-01-02')
+        ->assertDontSeeIn('#directory', 'Pending user')
         ->click('Clear filters')
         ->assertMissing('th:has-text("Verified on")')
         ->assertMissing('button[data-filter="verified_on"]')
-        ->assertSee('Pending user')
+        ->assertSeeIn('#directory', 'Pending user')
         ->back()
         ->assertPresent('th:has-text("Verified on")')
         ->assertNoJavaScriptErrors();
@@ -220,18 +220,18 @@ it('restores, edits and clears an application-defined structured filter', functi
     $activity = '[role="dialog"] select';
 
     visit("/{$frontend}/users/{$source}?prefixed=1&keep=yes&users_workload[activity]=active&users_workload[projects][min]=3")
-        ->assertPresent('tbody td:text-is("Bea")')->assertMissing('tbody td:text-is("Ada")')->assertMissing('tbody td:text-is("Cy")')
+        ->assertPresent('#directory tbody td:text-is("Bea")')->assertMissing('#directory tbody td:text-is("Ada")')->assertMissing('#directory tbody td:text-is("Cy")')
         ->click($trigger)->assertValue($minimum, '3')->assertValue($activity, 'active')
-        ->fill($minimum, '0')->assertPresent('tbody td:text-is("Ada")')->assertMissing('tbody td:text-is("Cy")')
+        ->fill($minimum, '0')->assertPresent('#directory tbody td:text-is("Ada")')->assertMissing('#directory tbody td:text-is("Cy")')
         ->assertScript('new URL(location.href).searchParams.get("users_workload[projects][min]") === "0"')
         ->keys($minimum, 'Escape')
-        ->click('Clear filters')->assertPresent('tbody td:text-is("Cy")')->assertDontSee('Clear filters')
+        ->click('Clear filters')->assertPresent('#directory tbody td:text-is("Cy")')->assertDontSee('Clear filters')
         ->assertQueryStringHas('keep', 'yes')
         ->assertScript('!Array.from(new URL(location.href).searchParams.keys()).some(key => key.startsWith("users_workload"))')
         ->click($trigger)->assertValue($activity, 'any')->assertValue($minimum, '')
         ->keys($minimum, 'Escape')->back()
-        ->assertMissing('tbody td:text-is("Cy")')->click($trigger)->assertValue($minimum, '0')
-        ->click('Clear selection')->assertPresent('tbody td:text-is("Cy")')->assertNoJavaScriptErrors();
+        ->assertMissing('#directory tbody td:text-is("Cy")')->click($trigger)->assertValue($minimum, '0')
+        ->click('Clear selection')->assertPresent('#directory tbody td:text-is("Cy")')->assertNoJavaScriptErrors();
 })->with('frontends')->with(['eloquent', 'scout', 'collection']);
 
 it('offers a per-filter reset even when a selected option has no summary text', function (string $frontend) {
@@ -244,12 +244,12 @@ it('offers a per-filter reset even when a selected option has no summary text', 
         ]));
 
     visit("/{$frontend}/empty-label-test?code=0&search=Ada")
-        ->assertMissing('td:text-is("Adam")')
+        ->assertMissing('#directory td:text-is("Adam")')
         ->click('button[data-filter="code"]')
         ->click('[role="dialog"] button:text-is("Clear selection")')
         ->assertMissing('[role="dialog"]')
         ->assertScript('document.activeElement.dataset.filter', 'code')
-        ->assertPresent('td:text-is("Adam")')
+        ->assertPresent('#directory td:text-is("Adam")')
         ->assertQueryStringHas('search', 'Ada')
         ->assertQueryStringMissing('code')
         ->click('button[data-filter="code"]')

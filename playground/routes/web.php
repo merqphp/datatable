@@ -26,17 +26,15 @@ Route::get('/{frontend}/composition', fn (string $frontend) => Inertia::render($
     ->whereIn('frontend', ['react', 'vue', 'vue-reka'])
     ->name('composition');
 
-Route::get('/{frontend}/tables', function (string $frontend) {
-    $directory = fn (bool $active, string $prefix) => Table::make(User::query()->where('active', $active)->orderBy('id'))
-        ->withQueryPrefix($prefix)
-        ->selectable()
-        ->column(Text::make('Name')->sortable())
-        ->searchable(['name'])
-        ->perPageOptions([2, 5, 10]);
+Route::get('/{frontend}/tables', fn (string $frontend) =>
+    redirect()->route('users.index', [...request()->query(), 'frontend' => $frontend, 'source' => 'eloquent'])->withFragment('two-tables'))
+    ->whereIn('frontend', ['react', 'vue', 'vue-reka']);
 
-    return Inertia::render('Tables', [
-        'frontend' => $frontend,
-        'active' => fn () => $directory(true, 'active_'),
-        'inactive' => fn () => $directory(false, 'inactive_'),
-    ]);
-})->whereIn('frontend', ['react', 'vue', 'vue-reka'])->name('tables');
+Route::get('/{frontend}/{source}/members/{user}', fn (string $frontend, string $source, User $user) =>
+    view('member', compact('frontend', 'source', 'user')))
+    ->whereIn('frontend', ['react', 'vue', 'vue-reka'])
+    ->whereIn('source', ['eloquent', 'scout', 'collection', 'array'])
+    ->name('users.detail');
+
+Route::post('/{frontend}/users/{source?}', [UsersController::class, 'action'])
+    ->whereIn('frontend', ['react', 'vue', 'vue-reka'])->whereIn('source', ['eloquent', 'scout', 'collection', 'array']);

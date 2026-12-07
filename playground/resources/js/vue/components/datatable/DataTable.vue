@@ -1,13 +1,18 @@
 <template>
   <DataTableRoot
     :table="table"
+    :available-width="availableDataWidth(width, table)"
     :default-selection="defaultSelection"
     :reload-only="reloadOnly"
-    v-slot="{ columns, rows }"
+    v-slot="{ columns, rows, selection, hasRowActions }"
   >
     <DataTableToolbar />
-    <div class="overflow-x-auto">
-      <table class="w-full border-collapse text-left text-sm" v-bind="$attrs">
+    <div ref="viewport" class="overflow-x-auto">
+      <table
+        class="w-full border-collapse text-left text-sm"
+        v-bind="$attrs"
+        :style="tableStyle(columns, selection.enabled, hasRowActions)"
+      >
         <DataTableHeader :columns="columns" />
         <tbody>
           <DataTableRow v-for="row in rows" :key="row.key" :row="row" />
@@ -21,6 +26,8 @@
 </template>
 
 <script setup lang="ts" generic="ResourceValue">
+import { ref, useTemplateRef, watchPostEffect } from 'vue'
+import { availableDataWidth, observeWidth, tableStyle } from '../../../tableWidth'
 import { DataTableRoot, type DataTableRootProps, type DataTableValue } from '@merq/datatable/vue'
 import DataTableToolbar from './DataTableToolbar.vue'
 import DataTableHeader from './DataTableHeader.vue'
@@ -35,4 +42,15 @@ defineProps<{
   defaultSelection?: DataTableRootProps['defaultSelection']
 }>()
 defineOptions({ inheritAttrs: false })
+
+const viewport = useTemplateRef<HTMLDivElement>('viewport')
+const width = ref(0)
+watchPostEffect((onCleanup) => {
+  if (viewport.value)
+    onCleanup(
+      observeWidth(viewport.value, (size) => {
+        width.value = size
+      }),
+    )
+})
 </script>

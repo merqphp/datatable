@@ -1,4 +1,6 @@
 export type {
+  DataTableLayoutEntry,
+  DataTableActionValue,
   SelectValue,
   SortDirection,
   DataTableSortingSlotProps,
@@ -14,6 +16,7 @@ export type {
   DataTableFiltersControl,
   DataTableSearchControl,
   DataTableCellValue,
+  DataTableColumn,
   DataTableColumnValue,
   DataTableRowKey,
   DataTableSelection,
@@ -29,3 +32,5 @@ export type {
   DataTablePerPageSlotProps,
   DataTablePaginationButtonSlotProps,
 } from './types'
+
+export type { TableActionControl, TableLayoutControl } from './commands'

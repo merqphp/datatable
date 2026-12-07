@@ -4,6 +4,7 @@ import { usePart, type PartSlots } from '@ui-sdk/vue/primitive'
 import { computed, defineComponent, h, useId, type SlotsType, type VNode } from 'vue'
 import { tableElements, tablePrimitive } from '../shared/primitive'
 import type {
+  DataTableColumn,
   DataTableColumnValue,
   DataTableFilterControl,
   DataTablePaginationButtonSlotProps,
@@ -251,5 +252,43 @@ export const DataTableClearFilterButton = defineComponent(
     props: { filter: Object, includeSearch: Boolean },
     inheritAttrs: false,
     slots: Object as PartSlots<typeof tablePrimitive, 'clear-filter-button'>,
+  },
+)
+
+export const DataTableColumnResizeHandle = defineComponent(
+  (props: { column: DataTableColumn }) => {
+    const id = useId()
+    return usePart(
+      tablePrimitive,
+      'column-resize-handle',
+      () => ({ id, handle: props.column.resize }),
+      undefined,
+      tableElements['column-resize-handle'],
+    )
+  },
+  {
+    name: 'DataTableColumnResizeHandle',
+    props: ['column'],
+    inheritAttrs: false,
+    slots: Object as PartSlots<typeof tablePrimitive, 'column-resize-handle'>,
+  },
+)
+
+export const DataTableColumnReorderHandle = defineComponent(
+  (props: { column: DataTableColumn }) => {
+    const id = useId()
+    return usePart(
+      tablePrimitive,
+      'column-reorder-handle',
+      () => ({ id, handle: props.column.reorder }),
+      undefined,
+      tableElements['column-reorder-handle'],
+    )
+  },
+  {
+    name: 'DataTableColumnReorderHandle',
+    props: ['column'],
+    inheritAttrs: false,
+    slots: Object as PartSlots<typeof tablePrimitive, 'column-reorder-handle'>,
   },
 )

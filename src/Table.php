@@ -16,6 +16,8 @@ use Inertia\ProvidesInertiaProperty;
 use InvalidArgumentException;
 use Laravel\Scout\Builder as ScoutBuilder;
 use LogicException;
+use Merq\DataTable\Concerns\HasActions;
+use Merq\DataTable\Concerns\HasUserLayout;
 use Merq\DataTable\Contracts\ChecksExistence;
 use Merq\DataTable\Contracts\CursorPaginatable;
 use Merq\DataTable\Contracts\Filterable;
@@ -31,7 +33,7 @@ use Merq\DataTable\Sources\ScoutSource;
 
 class Table implements ProvidesInertiaProperty
 {
-    use Conditionable;
+    use Conditionable, HasActions, HasUserLayout;
 
     /**
      * @var (Closure(mixed): mixed)|null Projection exposed to the frontend for each returned row.
@@ -442,15 +444,20 @@ class Table implements ProvidesInertiaProperty
         return [$result, $filters, $columns, $id, $direction];
     }
 
+    protected function visibleColumns(FilterState $filters): Collection
+    {
+        return $this->getColumns()->all()
+            ->only($this->withoutColumns ? [] : $this->onlyColumns)
+            ->except($this->exceptColumns)
+            ->filter(fn (Column $column) => $column->shouldDisplay($filters));
+    }
+
     /**
      * @return array{Source, Collection, ?string, string}
      */
     protected function resolveSource(Request $request, FilterState $filters): array
     {
-        $columns = $this->getColumns()->all()
-            ->only($this->withoutColumns ? [] : $this->onlyColumns)
-            ->except($this->exceptColumns)
-            ->filter(fn (Column $column) => $column->shouldDisplay($filters));
+        $columns = $this->visibleColumns($filters);
 
         $source = $this->filteredSource($filters);
 
@@ -866,7 +873,7 @@ class Table implements ProvidesInertiaProperty
         $seen = [];
         foreach ($items as $key => $resource) {
             $id = $this->resolveRowKey($resource, $key);
-            if ($this->rowKey !== null || $this->selectable !== false) {
+            if ($this->rowKey !== null || $this->selectable !== false || $this->tableActions !== []) {
                 if (isset($seen[$id])) {
                     throw new LogicException("Duplicate table row key [{$id}].");
                 }
@@ -883,6 +890,9 @@ class Table implements ProvidesInertiaProperty
             }
             if ($this->selectable instanceof Closure) {
                 $row['selectable'] = $this->canSelect($resource);
+            }
+            if ($actions = $this->renderActions($request, false, $resource)) {
+                $row['actions'] = $actions;
             }
             $rows[] = $row;
         }
@@ -962,6 +972,12 @@ class Table implements ProvidesInertiaProperty
     {
         [$result, $filters, $columns, $sortColumn, $direction] = $this->resolveTable($context->request);
         $controls = [];
+        if ($this->layoutKey !== null) {
+            $controls['layout'] = $this->readLayout($context->request->user(), $columns->keys()->all());
+        }
+        if ($this->selectable !== false && ($actions = $this->renderActions($context->request, true))) {
+            $controls['bulkActions'] = $actions;
+        }
         $hasConstraints = false;
         foreach ($filters->visible() as $name => $filter) {
             $field = $this->qualifyQueryField($name);

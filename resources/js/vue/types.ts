@@ -21,6 +21,7 @@ export interface DataTableCellContentProps {
 }
 
 export interface DataTableRootProps<ResourceValue = unknown> {
+  availableWidth?: number
   table: DataTableValue<ResourceValue>
   selection?: DataTableSelectionValue
   defaultSelection?: readonly DataTableRowKey[] | DataTableSelectionValue
@@ -29,6 +30,7 @@ export interface DataTableRootProps<ResourceValue = unknown> {
    * Inertia properties to reload, or all properties when omitted.
    */
   reloadOnly?: string[]
+  submitTo?: string
 }
 
 export type DataTablePaginationProps = HTMLAttributes

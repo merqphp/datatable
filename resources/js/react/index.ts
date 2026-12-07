@@ -3,7 +3,11 @@ export * from '../shared'
 export { DataTableRoot } from './DataTableRoot'
 export { DataTableSorting } from './DataTableSorting'
 export { DataTableFooter, DataTableFooterCell } from './DataTableFooter'
-export { DataTableHeading } from './DataTableHeading'
+export {
+  DataTableHeading,
+  DataTableColumnResizeHandle,
+  DataTableColumnReorderHandle,
+} from './DataTableHeading'
 export { DataTableRow } from './DataTableRow'
 export { DataTableCell } from './DataTableCell'
 export { DataTableCellContent } from './DataTableCellContent'
@@ -45,5 +49,5 @@ export {
 
 export { DataTableEmptyTable, DataTableEmptyResults } from './empty'
 
-export { useDataTableSelection } from './context'
+export { useDataTableCommands, useDataTableSelection } from './context'
 export { DataTableSelectionCheckbox } from './DataTableSelectionCheckbox'

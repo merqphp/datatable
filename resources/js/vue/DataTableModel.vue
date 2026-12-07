@@ -1,12 +1,29 @@
 <template>
-  <slot :columns="columns" :rows="rows" :selection="selection" />
+  <slot
+    :columns="columns"
+    :rows="rows"
+    :selection="selection"
+    :hasRowActions="commandControls.hasRowActions"
+  />
 </template>
 
 <script setup lang="ts" generic="ResourceValue = unknown">
-import { usePage } from '@inertiajs/vue3'
+import { router, usePage } from '@inertiajs/vue3'
+import { browserLayout, parseBrowserLayout } from '../shared/browserLayout'
+import { columnReorderHandle } from '../shared/columnReorder'
+import { columnSizeLimits, columnSizes, resizableColumn } from '../shared/columnResize'
 import { paginationForUrl } from '../shared/pagination'
-import { rowSelectionFeature, tableFeatures, useTable } from '@tanstack/vue-table'
-import { computed, shallowRef, onScopeDispose, watch } from 'vue'
+import { createCommands, layoutState } from '../shared/commands'
+import {
+  columnOrderingFeature,
+  columnSizingFeature,
+  columnResizingFeature,
+  columnVisibilityFeature,
+  rowSelectionFeature,
+  tableFeatures,
+  useTable,
+} from '@tanstack/vue-table'
+import { computed, shallowRef, onMounted, onScopeDispose, watch } from 'vue'
 import type { DataTableCellValue, DataTableSelectionValue, DataTableRowValue } from '../shared'
 import { provideDataTableContext } from './context'
 import {
@@ -44,16 +61,54 @@ watch(
 )
 const page = computed(() => pageSelection(props.table, active.value, change))
 
-const features = tableFeatures({ rowSelectionFeature })
+const features = tableFeatures({
+  rowSelectionFeature,
+  columnOrderingFeature,
+  columnVisibilityFeature,
+  columnSizingFeature,
+  columnResizingFeature,
+})
 
+const scope = computed(() =>
+  props.table.layout?.mode === 'client' ? props.table.layout.scope : undefined,
+)
+const local = shallowRef<{ scope?: string; entries: ReturnType<typeof parseBrowserLayout> }>()
+onMounted(() => {
+  watch(
+    scope,
+    (key, _, onCleanup) => {
+      const storage = browserLayout(key)
+      const refresh = () => {
+        local.value = { scope: key, entries: parseBrowserLayout(storage.snapshot()) }
+      }
+      onCleanup(storage.subscribe(refresh))
+      refresh()
+    },
+    { immediate: true },
+  )
+})
+const saved = computed(() =>
+  props.table.layout?.mode === 'server'
+    ? props.table.layout.entries
+    : local.value && local.value.scope === scope.value
+      ? local.value.entries
+      : [],
+)
+const layout = computed(() => layoutState(saved.value))
+const sizes = computed(() => columnSizes(props.table.columns, saved.value, props.availableWidth))
 const table = useTable<typeof features, DataTableRowValue<ResourceValue>>({
   features,
-  state: computed(() => page.value.state),
+  columnResizeMode: 'onEnd',
+  onColumnOrderChange: (update): void => commandControls.value.layout?.reorder(update),
+  onColumnSizingChange: (update): void => commandControls.value.layout?.resize(update),
+  state: computed(() => ({ ...page.value.state, ...layout.value })),
   onRowSelectionChange: (update) => page.value.onRowSelectionChange(update),
   enableRowSelection: (row) => !!props.table.selectable && row.original.selectable !== false,
   columns: computed(() =>
     props.table.columns.map((column) => ({
       id: column.id,
+      ...columnSizeLimits(column),
+      size: sizes.value.get(column.id),
       accessorFn: (row: DataTableRowValue<ResourceValue>) =>
         row.cells.find((cell) => cell.column === column.id),
     })),
@@ -64,13 +119,41 @@ const table = useTable<typeof features, DataTableRowValue<ResourceValue>>({
 
 const selection = computed(() => rowSelection(props.table, active.value, table, change))
 
+const commands = createCommands(router)
+const commandState = shallowRef(commands.snapshot())
+onScopeDispose(
+  commands.subscribe(() => {
+    commandState.value = commands.snapshot()
+  }),
+)
+const commandControls = computed(() =>
+  commands.controls(
+    commandState.value,
+    props.table,
+    selection.value,
+    saved.value,
+    props.reloadOnly,
+    props.submitTo,
+  ),
+)
+
 const definitions = computed(
   () => new Map(props.table.columns.map((column) => [column.id, column])),
 )
 
-const columns = computed(() =>
-  table.getAllLeafColumns().map((column) => definitions.value.get(column.id)!),
-)
+const columns = computed(() => {
+  const headers = table.getLeafHeaders()
+  const order = headers.map((header) => header.column.id)
+  return headers.map((header) => {
+    const column = definitions.value.get(header.column.id)!
+    const editor = commandControls.value.layout
+    if (!editor) return column.sizing ? { ...column, width: header.getSize() } : column
+    return {
+      ...resizableColumn(column, header, table.atoms.columnResizing.get(), editor.busy),
+      reorder: columnReorderHandle(column, order, table.setColumnOrder, editor.busy),
+    }
+  })
+})
 
 const rows = computed(() => table.getRowModel().rows.map((row) => row.original))
 
@@ -98,6 +181,7 @@ function setPerPage(value: number) {
 }
 
 provideDataTableContext({
+  commands: commandControls,
   selection,
   controls,
   footerColumns: computed(() =>
@@ -109,7 +193,7 @@ provideDataTableContext({
   getCells: (key) =>
     table
       .getRow(String(key))
-      .getAllCells()
+      .getVisibleCells()
       .map((cell) => cell.getValue<DataTableCellValue>()),
 })
 </script>

@@ -1,4 +1,6 @@
+import DataTableActions from './DataTableActions'
 import {
+  useDataTableCommands,
   useDataTableSelection,
   DataTableRow as Row,
   DataTableSelectionCheckbox,
@@ -8,6 +10,7 @@ import DataTableCell from './DataTableCell'
 
 export default function DataTableRow({ row }: { row: DataTableRowValue }) {
   const selection = useDataTableSelection()
+  const commands = useDataTableCommands()
   return (
     <Row
       row={row}
@@ -23,6 +26,11 @@ export default function DataTableRow({ row }: { row: DataTableRowValue }) {
           {cells.map((cell) => (
             <DataTableCell key={cell.column} cell={cell} />
           ))}
+          {commands.hasRowActions && (
+            <td className="px-3">
+              <DataTableActions actions={commands.actions(row)} />
+            </td>
+          )}
         </>
       )}
     </Row>

@@ -8,11 +8,16 @@
       <DataTableSelectionCheckbox :row="row" class="selection-checkbox" />
     </td>
     <DataTableCell v-for="cell in cells" :key="cell.column" :cell="cell" />
+    <td v-if="commands.hasRowActions" class="px-3">
+      <DataTableActions :actions="commands.actions(row)" />
+    </td>
   </Row>
 </template>
 
 <script setup lang="ts">
+import DataTableActions from '../DataTableActions.vue'
 import {
+  useDataTableCommands,
   useDataTableSelection,
   DataTableRow as Row,
   DataTableSelectionCheckbox,
@@ -22,4 +27,6 @@ import DataTableCell from './DataTableCell.vue'
 
 defineProps<{ row: DataTableRowValue }>()
 const selection = useDataTableSelection()
+
+const commands = useDataTableCommands()
 </script>

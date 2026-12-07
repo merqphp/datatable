@@ -1,5 +1,5 @@
 <template>
-  <UsersLayout frontend="vue" :source="source">
+  <UsersLayout frontend="vue" :source="source" :active="active" :inactive="inactive">
     <DataTable
       :table="users"
       :default-selection="defaultSelection"
@@ -18,6 +18,8 @@ import DataTable from '../components/datatable/DataTable.vue'
 
 defineProps<{
   users: DataTableValue<User>
+  active?: DataTableValue
+  inactive?: DataTableValue
   source: Source
   defaultSelection?: DataTableRootProps['defaultSelection']
 }>()

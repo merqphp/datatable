@@ -23,22 +23,22 @@ class UserTable extends Table
     public function columns(): array
     {
         return [
-            Text::make('Name')->name('name')->sortable()->summarize(fn () => 'Total projects'),
-            Email::make('Email')->name('email')->sortable()
+            Text::make('Name')->name('name')->defaultWidth(150)->minWidth(120)->maxWidth(320)->sortable()->summarize(fn () => 'Total projects'),
+            Email::make('Email')->name('email')->grow()->minWidth(220)->sortable()
                 ->link(fn ($user, $email) => 'mailto:'.$email, external: true),
             Text::make('Team')->name('team')->sortable()->link(fn ($user, $team) => request()->fullUrlWithQuery([
                 $this->qualifyQueryField('team') => [$team],
                 $this->qualifyQueryField('page') => null,
                 $this->qualifyQueryField('cursor') => null,
             ])),
-            Text::make('Projects')->name('projects')->sortable()
+            Text::make('Projects')->name('projects')->defaultWidth(120)->sortable()
                 ->summarize(fn (Builder|Collection $users) => $users->sum('projects'), all: true),
             Text::make('Joined', function ($user) {
                 $joined = data_get($user, 'created_at');
 
                 return $joined instanceof DateTimeInterface ? $joined->format('Y-m-d') : substr((string) $joined, 0, 10);
-            })->name('joined')->sortable('created_at'),
-            Text::make('Activity', fn ($user) => data_get($user, 'active') ? 'Active' : 'Inactive'),
+            })->name('joined')->defaultWidth(128)->sortable('created_at'),
+            Text::make('Activity', fn ($user) => data_get($user, 'active') ? 'Active' : 'Inactive')->fixedWidth(112),
             Text::make('Verification', fn ($user) => data_get($user, 'email_verified_at') ? 'Verified' : 'Unverified'),
             Text::make('Verified on', fn ($user) => substr((string) data_get($user, 'email_verified_at'), 0, 10))
                 ->name('verified_on')->sortable('email_verified_at')->displayWhen(self::showVerificationDate(...)),

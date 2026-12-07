@@ -11,11 +11,11 @@ it('selects the visible page or all matching pages, keeps exceptions and resets 
     $ben = User::factory()->create(['name' => 'Ben', 'active' => false]);
     $cy = User::factory()->create(['name' => 'Cy', 'active' => true]);
     $di = User::factory()->create(['name' => 'Di', 'active' => true]);
-    $box = fn ($user) => 'input[aria-label="Select row '.$user->getKey().'"]';
-    $trigger = 'thead button[aria-label^="Row selection."]';
+    $box = fn ($user) => '#directory input[aria-label="Select row '.$user->getKey().'"]';
+    $trigger = '#directory thead button[aria-label^="Row selection."]';
     $page = visit("/{$frontend}/users/{$source}?limit=2")
         ->assertMissing('output')
-        ->assertMissing('thead input[type=checkbox]')
+        ->assertMissing('#directory thead input[type=checkbox]')
         ->assertMissing('input[aria-label="Select all matching records"]')
         ->assertMissing('[role="dialog"]')
         ->keys($trigger, 'Space')
@@ -30,22 +30,22 @@ it('selects the visible page or all matching pages, keeps exceptions and resets 
         ->assertMissing('[role="dialog"]')
         ->assertChecked($box($ada))
         ->assertNotChecked($box($ben))
-        ->click('Next')
+        ->click('#directory button:text-is("Next")')
         ->assertNotChecked($box($cy))
         ->check($box($cy))
         ->assertAttribute($trigger, 'aria-label', 'Row selection. Partially selected')
-        ->click('Previous')
+        ->click('#directory button:text-is("Previous")')
         ->assertChecked($box($ada))
         ->click($trigger)->click('Select all')
         ->assertMissing('[role="dialog"]')
         ->assertAttribute($trigger, 'aria-label', 'Row selection. All selected')
-        ->click('Next')
+        ->click('#directory button:text-is("Next")')
         ->assertChecked($box($di))
         ->uncheck($box($cy))
-        ->click('Previous')
+        ->click('#directory button:text-is("Previous")')
         ->assertChecked($box($ada))
         ->assertNotChecked($box($ben))
-        ->click('Next')
+        ->click('#directory button:text-is("Next")')
         ->assertNotChecked($box($cy))
         ->assertChecked($box($di))
         ->click($trigger)->click('Select all')
@@ -56,24 +56,24 @@ it('selects the visible page or all matching pages, keeps exceptions and resets 
         ->click($trigger)->click('button:text-is("Select visible")')
         ->assertChecked($box($cy))
         ->assertChecked($box($di))
-        ->click('Previous')
+        ->click('#directory button:text-is("Previous")')
         ->assertNotChecked($box($ada))
         ->assertNotChecked($box($ben))
-        ->click('Next')
+        ->click('#directory button:text-is("Next")')
         ->assertChecked($box($cy))
         ->assertChecked($box($di))
-        ->click('Previous')
+        ->click('#directory button:text-is("Previous")')
         ->click($trigger)->click('Select all')
         ->click($trigger)->click('Select visible')
         ->assertChecked($box($ada))
         ->assertNotChecked($box($ben))
-        ->click('Next')
+        ->click('#directory button:text-is("Next")')
         ->assertNotChecked($box($cy))
         ->assertNotChecked($box($di))
-        ->click('Previous')
+        ->click('#directory button:text-is("Previous")')
         ->assertChecked($box($ada))
-        ->fill('input[type="search"]', 'Ada')
-        ->assertDontSee('Ben')
+        ->fill('#directory input[type="search"]', 'Ada')
+        ->assertDontSeeIn('#directory', 'Ben')
         ->assertNotChecked($box($ada))
         ->click($trigger)->click('Select all');
 
@@ -96,17 +96,17 @@ it('seeds uncontrolled selection once and respects eligibility, paging and scope
             ])->keyBy('id')->selectable(fn ($row) => $row['id'] !== 2)
                 ->column(Text::make('Name'))->searchable(['name'])->perPageOptions([2]),
         ]));
-    $box = fn ($id) => 'input[aria-label="Select row '.$id.'"]';
+    $box = fn ($id) => '#directory input[aria-label="Select row '.$id.'"]';
     visit("/{$frontend}/picker-test")
         ->assertChecked($box(1))->assertNotChecked($box(2))->uncheck($box(1))
-        ->click('Next')->assertChecked($box(3))
-        ->click('Previous')->assertNotChecked($box(1))
-        ->fill('input[type="search"]', 'Cy')->assertSee('Cy')->assertNotChecked($box(3))
+        ->click('#directory button:text-is("Next")')->assertChecked($box(3))
+        ->click('#directory button:text-is("Previous")')->assertNotChecked($box(1))
+        ->fill('#directory input[type="search"]', 'Cy')->assertSeeIn('#directory', 'Cy')->assertNotChecked($box(3))
         ->assertNoJavaScriptErrors();
 })->with('frontends');
 
 it('allows selecting other pages when the visible rows are ineligible and disables selection for empty results', function (string $frontend, string $pagination) {
-    $trigger = 'thead button[aria-label^="Row selection."]';
+    $trigger = '#directory thead button[aria-label^="Row selection."]';
     $state = $trigger.' .selection-checkbox';
     $selectAll = '[role="dialog"] button:text-is("Select all")';
     $selectVisible = '[role="dialog"] button:text-is("Select visible")';
@@ -120,16 +120,16 @@ it('allows selecting other pages when the visible rows are ineligible and disabl
     $ada = User::factory()->create(['name' => 'Ada', 'active' => true]);
 
     $page->click('Reload users')
-        ->assertPresent('td:text-is("Ben")')
+        ->assertPresent('#directory td:text-is("Ben")')
         ->click($trigger)
         ->assertDisabled($selectVisible)
         ->assertEnabled($selectAll)
         ->click($selectAll)
         ->assertAttribute($state, 'data-state', 'checked')
-        ->click('Next')
-        ->assertChecked('input[aria-label="Select row '.$ada->id.'"]')
-        ->fill('input[type="search"]', 'No matching user')
-        ->assertSee('No matching records.')
+        ->click('#directory button:text-is("Next")')
+        ->assertChecked('#directory input[aria-label="Select row '.$ada->id.'"]')
+        ->fill('#directory input[type="search"]', 'No matching user')
+        ->assertSeeIn('#directory', 'No matching records.')
         ->assertDisabled($trigger)
         ->assertAttribute($state, 'data-state', 'unchecked')
         ->assertNoJavaScriptErrors();

@@ -1,3 +1,5 @@
+import type { columnReorderHandle } from './columnReorder'
+
 export type SortDirection = 'asc' | 'desc'
 
 export interface DataTableSortingSlotProps {
@@ -7,7 +9,17 @@ export interface DataTableSortingSlotProps {
   direction: SortDirection | null
 }
 
+export type DataTableActionValue = {
+  name: string
+  label: string
+  confirmation?: string
+} & ({ type: 'link'; href: string } | { type: 'event'; event: string } | { type: 'server' })
+
+export type DataTableLayoutEntry = { id: string; visible: boolean; width: number | null }
+
 export interface DataTableColumnValue {
+  sizing?: { default?: number; fixed?: number; min?: number; max?: number; grow?: boolean }
+  width?: number
   summary?: DataTableCellValue
   id: string
   sorting?: {
@@ -22,6 +34,25 @@ export interface DataTableColumnValue {
   }
 
   title: string
+}
+
+export interface DataTableColumn extends DataTableColumnValue {
+  reorder?: ReturnType<typeof columnReorderHandle>
+  resize?: {
+    attrs: {
+      role: 'separator'
+      tabIndex: number
+      'aria-label': string
+      'aria-orientation': 'vertical'
+      'aria-valuemin': number
+      'aria-valuemax': number
+      'aria-valuenow': number
+      'aria-disabled': boolean
+      'data-resizing'?: string
+    }
+    start(event: Event): void
+    keydown(event: KeyboardEvent): void
+  }
 }
 
 export interface DataTableCellValue {
@@ -64,6 +95,7 @@ export interface DataTableSelection<ResourceValue = unknown> {
 }
 
 export interface DataTableRowValue<ResourceValue = unknown> {
+  actions?: DataTableActionValue[]
   key: DataTableRowKey
   selectable?: boolean
   cells: DataTableCellValue[]
@@ -205,6 +237,10 @@ export interface DataTableFiltersControl {
 }
 
 export interface DataTableValue<ResourceValue = unknown> {
+  layout?:
+    | { mode: 'client'; scope: string }
+    | { mode: 'server'; scope: string; entries: DataTableLayoutEntry[] }
+  bulkActions?: DataTableActionValue[]
   selectionScope?: string
   selectable?: boolean
   emptyState?: 'table' | 'results'
@@ -217,8 +253,9 @@ export interface DataTableValue<ResourceValue = unknown> {
 }
 
 export interface DataTableRootSlotProps<ResourceValue = unknown> {
+  hasRowActions: boolean
   selection: DataTableSelection<ResourceValue>
-  columns: DataTableColumnValue[]
+  columns: DataTableColumn[]
   rows: DataTableRowValue<ResourceValue>[]
 }
 

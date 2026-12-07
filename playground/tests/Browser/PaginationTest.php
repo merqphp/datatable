@@ -11,12 +11,12 @@ it('paginates each source through Inertia and resets the page when its size chan
     }
 
     $page = visit("/{$frontend}/users/{$source}?limit=2&keep=example")
-        ->assertSee('User 01')
-        ->assertSee('User 02')
-        ->assertDontSee('User 03')
-        ->assertCount('tbody > tr', 2)
-        ->assertSee('Page 1 of 3')
-        ->assertButtonDisabled('Previous');
+        ->assertSeeIn('#directory', 'User 01')
+        ->assertSeeIn('#directory', 'User 02')
+        ->assertDontSeeIn('#directory', 'User 03')
+        ->assertCount('#directory tbody > tr', 2)
+        ->assertSeeIn('#directory', 'Page 1 of 3')
+        ->assertButtonDisabled('#directory button:text-is("Previous")');
 
     $page->script(<<<'JS'
         window.paginationDocument = document;
@@ -25,12 +25,12 @@ it('paginates each source through Inertia and resets the page when its size chan
         });
         JS);
 
-    $page->click('Next')
-        ->assertSee('User 03')
-        ->assertSee('User 04')
-        ->assertDontSee('User 01')
-        ->assertCount('tbody > tr', 2)
-        ->assertSee('Page 2 of 3')
+    $page->click('#directory button:text-is("Next")')
+        ->assertSeeIn('#directory', 'User 03')
+        ->assertSeeIn('#directory', 'User 04')
+        ->assertDontSeeIn('#directory', 'User 01')
+        ->assertCount('#directory tbody > tr', 2)
+        ->assertSeeIn('#directory', 'Page 2 of 3')
         ->assertQueryStringHas('page', '2')
         ->assertQueryStringHas('limit', '2')
         ->assertPathIs("/{$frontend}/users/{$source}")
@@ -38,50 +38,50 @@ it('paginates each source through Inertia and resets the page when its size chan
         ->assertScript('window.paginationDocument === document')
         ->assertScript('window.paginationReloadOnly', ['users']);
 
-    $page->click('Previous')
-        ->assertSee('Page 1 of 3')
-        ->assertSee('User 01')
-        ->assertButtonDisabled('Previous')
+    $page->click('#directory button:text-is("Previous")')
+        ->assertSeeIn('#directory', 'Page 1 of 3')
+        ->assertSeeIn('#directory', 'User 01')
+        ->assertButtonDisabled('#directory button:text-is("Previous")')
         ->assertQueryStringHas('page', '1')
-        ->assertButtonDisabled('First')
-        ->click('Last')
-        ->assertSee('Page 3 of 3')
-        ->assertButtonDisabled('Last')
-        ->click('First')
-        ->assertSee('Page 1 of 3')
-        ->click('Next')
-        ->assertSee('Page 2 of 3');
+        ->assertButtonDisabled('#directory button:text-is("First")')
+        ->click('#directory button:text-is("Last")')
+        ->assertSeeIn('#directory', 'Page 3 of 3')
+        ->assertButtonDisabled('#directory button:text-is("Last")')
+        ->click('#directory button:text-is("First")')
+        ->assertSeeIn('#directory', 'Page 1 of 3')
+        ->click('#directory button:text-is("Next")')
+        ->assertSeeIn('#directory', 'Page 2 of 3');
 
-    $page->click('Next')
-        ->assertSee('User 05')
-        ->assertSee('User 06')
-        ->assertSee('Page 3 of 3')
-        ->assertButtonDisabled('Next');
+    $page->click('#directory button:text-is("Next")')
+        ->assertSeeIn('#directory', 'User 05')
+        ->assertSeeIn('#directory', 'User 06')
+        ->assertSeeIn('#directory', 'Page 3 of 3')
+        ->assertButtonDisabled('#directory button:text-is("Next")');
 
-    $page->click('Previous')
-        ->assertSee('Page 2 of 3')
-        ->assertSee('User 03')
-        ->assertDontSee('User 05');
+    $page->click('#directory button:text-is("Previous")')
+        ->assertSeeIn('#directory', 'Page 2 of 3')
+        ->assertSeeIn('#directory', 'User 03')
+        ->assertDontSeeIn('#directory', 'User 05');
 
-    $page->select('select[aria-label="Rows per page"]', '5')
-        ->assertSee('Page 1 of 2')
-        ->assertSee('User 01')
-        ->assertSee('User 05')
-        ->assertDontSee('User 06')
-        ->assertCount('tbody > tr', 5)
+    $page->select('#directory select[aria-label="Rows per page"]', '5')
+        ->assertSeeIn('#directory', 'Page 1 of 2')
+        ->assertSeeIn('#directory', 'User 01')
+        ->assertSeeIn('#directory', 'User 05')
+        ->assertDontSeeIn('#directory', 'User 06')
+        ->assertCount('#directory tbody > tr', 5)
         ->assertQueryStringMissing('page')
         ->assertQueryStringHas('limit', '5')
         ->assertPathIs("/{$frontend}/users/{$source}")
         ->assertQueryStringHas('keep', 'example')
-        ->assertButtonDisabled('Previous')
+        ->assertButtonDisabled('#directory button:text-is("Previous")')
         ->assertScript('window.paginationDocument === document')
         ->assertNoJavaScriptErrors();
 
     $page->back()
-        ->assertSee('Page 2 of 3')
-        ->assertSee('User 03')
-        ->assertCount('tbody > tr', 2)
-        ->assertSelected('select[aria-label="Rows per page"]', '2')
+        ->assertSeeIn('#directory', 'Page 2 of 3')
+        ->assertSeeIn('#directory', 'User 03')
+        ->assertCount('#directory tbody > tr', 2)
+        ->assertSelected('#directory select[aria-label="Rows per page"]', '2')
         ->assertNoJavaScriptErrors();
 })->with('frontends')->with(['eloquent', 'scout', 'collection', 'array']);
 
@@ -91,17 +91,17 @@ it('resets only its own page and retains unrelated query data', function (string
     )->create();
 
     $page = visit("/{$frontend}/users?prefixed=1&users_page=2&users_limit=2&page=7&limit=25&filters[status]=active")
-        ->assertSee('Page 2 of 3')
-        ->assertSee('User 3');
+        ->assertSeeIn('#directory', 'Page 2 of 3')
+        ->assertSeeIn('#directory', 'User 3');
 
-    $page->click('Next')
-        ->assertSee('Page 3 of 3')
+    $page->click('#directory button:text-is("Next")')
+        ->assertSeeIn('#directory', 'Page 3 of 3')
         ->assertQueryStringHas('users_page', '3')
         ->assertQueryStringHas('page', '7');
 
-    $page->select('select[aria-label="Rows per page"]', '5')
-        ->assertSee('Page 1 of 2')
-        ->assertCount('tbody > tr', 5)
+    $page->select('#directory select[aria-label="Rows per page"]', '5')
+        ->assertSeeIn('#directory', 'Page 1 of 2')
+        ->assertCount('#directory tbody > tr', 5)
         ->assertQueryStringMissing('users_page')
         ->assertQueryStringHas('users_limit', '5')
         ->assertQueryStringHas('page', '7')
@@ -116,19 +116,19 @@ it('returns to an available page after its last row is deleted', function (strin
     )->create();
 
     $page = visit("/{$frontend}/users?page=3&limit=2")
-        ->assertSee('User 5')
-        ->assertSee('Page 3 of 3')
-        ->assertCount('tbody > tr', 1);
+        ->assertSeeIn('#directory', 'User 5')
+        ->assertSeeIn('#directory', 'Page 3 of 3')
+        ->assertCount('#directory tbody > tr', 1);
 
     $users->last()->delete();
 
     $page->click('Reload users')
-        ->assertSee('User 3')
-        ->assertSee('User 4')
-        ->assertDontSee('User 5')
-        ->assertSee('Page 2 of 2')
-        ->assertCount('tbody > tr', 2)
-        ->assertButtonDisabled('Next')
+        ->assertSeeIn('#directory', 'User 3')
+        ->assertSeeIn('#directory', 'User 4')
+        ->assertDontSeeIn('#directory', 'User 5')
+        ->assertSeeIn('#directory', 'Page 2 of 2')
+        ->assertCount('#directory tbody > tr', 2)
+        ->assertButtonDisabled('#directory button:text-is("Next")')
         ->assertNoJavaScriptErrors();
 })->with('frontends');
 
@@ -138,37 +138,37 @@ it('navigates cursor results and resets only its own cursor on table changes', f
     )->create();
 
     $page = visit("/{$frontend}/users?pagination=cursor&prefixed=1&users_limit=2&cursor=other")
-        ->assertSee('User 1')
-        ->assertButtonDisabled('Previous')
-        ->assertMissing('nav[aria-label="Table pagination"] button:has-text("First")')
+        ->assertSeeIn('#directory', 'User 1')
+        ->assertButtonDisabled('#directory button:text-is("Previous")')
+        ->assertMissing('#directory nav[aria-label="Table pagination"] button:has-text("First")')
         ->assertMissing('input[aria-label="Page number"]')
-        ->assertMissing('nav[aria-label="Table pagination"] button:has-text("Go to")')
-        ->assertDontSee('Page 1 of')
-        ->assertDontSee('of 5 rows')
-        ->click('Next')
-        ->assertSee('User 3')
-        ->click('Next')
-        ->assertSee('User 5')
-        ->assertButtonDisabled('Next')
-        ->click('Previous')
-        ->assertSee('User 3');
+        ->assertMissing('#directory nav[aria-label="Table pagination"] button:has-text("Go to")')
+        ->assertDontSeeIn('#directory', 'Page 1 of')
+        ->assertDontSeeIn('#directory', 'of 5 rows')
+        ->click('#directory button:text-is("Next")')
+        ->assertSeeIn('#directory', 'User 3')
+        ->click('#directory button:text-is("Next")')
+        ->assertSeeIn('#directory', 'User 5')
+        ->assertButtonDisabled('#directory button:text-is("Next")')
+        ->click('#directory button:text-is("Previous")')
+        ->assertSeeIn('#directory', 'User 3');
 
-    $page->click('th button:has-text("Name")')
-        ->assertSee('User 1')
+    $page->click('#directory th button:has-text("Name")')
+        ->assertSeeIn('#directory', 'User 1')
         ->assertQueryStringMissing('users_cursor')
-        ->click('Next')
-        ->assertSee('User 3')
-        ->fill('input[type="search"]', 'User 5')
-        ->assertSee('User 5')
+        ->click('#directory button:text-is("Next")')
+        ->assertSeeIn('#directory', 'User 3')
+        ->fill('#directory input[type="search"]', 'User 5')
+        ->assertSeeIn('#directory', 'User 5')
         ->assertQueryStringMissing('users_cursor')
-        ->assertButtonDisabled('Previous')
-        ->fill('input[type="search"]', '')
-        ->assertSee('User 1')
-        ->click('Next')
-        ->assertSee('User 3')
-        ->select('select[aria-label="Rows per page"]', '5')
-        ->assertSee('User 1')
-        ->assertCount('tbody > tr', 5)
+        ->assertButtonDisabled('#directory button:text-is("Previous")')
+        ->fill('#directory input[type="search"]', '')
+        ->assertSeeIn('#directory', 'User 1')
+        ->click('#directory button:text-is("Next")')
+        ->assertSeeIn('#directory', 'User 3')
+        ->select('#directory select[aria-label="Rows per page"]', '5')
+        ->assertSeeIn('#directory', 'User 1')
+        ->assertCount('#directory tbody > tr', 5)
         ->assertQueryStringMissing('users_cursor')
         ->assertQueryStringHas('cursor', 'other')
         ->assertNoJavaScriptErrors();
@@ -180,9 +180,9 @@ it('jumps to numbered pages and preserves the filtered URL and browser history',
     )->create();
 
     $input = 'input[aria-label="Page number"]';
-    $trigger = 'nav[aria-label="Table pagination"] button:has-text("Go to")';
+    $trigger = '#directory nav[aria-label="Table pagination"] button:has-text("Go to")';
     $page = visit("/{$frontend}/users?prefixed=1&users_limit=2&users_team[]=Design&users_sort_by=name&users_sort_direction=asc&page=9")
-        ->assertSee('Page 1 of 20')
+        ->assertSeeIn('#directory', 'Page 1 of 20')
         ->assertMissing($input)
         ->keys($trigger, 'Enter')
         ->assertScript('document.activeElement.getAttribute("aria-label")', 'Page number')
@@ -193,23 +193,23 @@ it('jumps to numbered pages and preserves the filtered URL and browser history',
         ->fill($input, '4')
         ->click('button[type="submit"]:has-text("Go")')
         ->assertMissing($input)
-        ->assertSee('User 07')
-        ->assertSee('Page 4 of 20')
+        ->assertSeeIn('#directory', 'User 07')
+        ->assertSeeIn('#directory', 'Page 4 of 20')
         ->assertQueryStringHas('users_page', '4');
 
     $page->click($trigger)->fill($input, '21')->keys($input, 'Enter')
-        ->assertSee('Page 4 of 20')
+        ->assertSeeIn('#directory', 'Page 4 of 20')
         ->assertScript("document.querySelector('input[aria-label=\"Page number\"]').validity.rangeOverflow")
         ->fill($input, '12')->keys($input, 'Enter')
-        ->assertSee('User 23')
-        ->assertSee('Page 12 of 20')
+        ->assertSeeIn('#directory', 'User 23')
+        ->assertSeeIn('#directory', 'Page 12 of 20')
         ->assertMissing($input)
         ->assertQueryStringHas('users_page', '12')
         ->assertQueryStringHas('page', '9')
         ->assertQueryStringHas('users_sort_by', 'name')
         ->assertScript('new URLSearchParams(location.search).get("users_team[0]") ?? new URLSearchParams(location.search).get("users_team[]")', 'Design')
         ->back()
-        ->assertSee('Page 4 of 20')
-        ->assertSee('User 07')
+        ->assertSeeIn('#directory', 'Page 4 of 20')
+        ->assertSeeIn('#directory', 'User 07')
         ->assertNoJavaScriptErrors();
 })->with('frontends');
