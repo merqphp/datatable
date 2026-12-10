@@ -1,0 +1,4 @@
+{
+    "main": "../../dist/vue/reka/index.js",
+    "types": "../../dist/vue/reka/index.d.ts"
+}

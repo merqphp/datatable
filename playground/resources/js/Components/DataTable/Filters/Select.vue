@@ -29,7 +29,7 @@
 <script setup lang="ts">
 import type { DataTableSelectFilterControl } from '@merq/datatable/vue'
 import { computed, ref, useId } from 'vue'
-import { chooseOption, selectedValues } from '../../../../filterPresentation'
+import { chooseOption, selectedValues } from '../../../filterPresentation'
 
 const props = defineProps<DataTableSelectFilterControl>()
 defineOptions({ inheritAttrs: false })

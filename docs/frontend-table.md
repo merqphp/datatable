@@ -8,69 +8,21 @@ A compact picker and a full-page table can use the same primitives with differen
 
 ## Register cell renderers
 
-Use cell renderers to give a column the same presentation across tables. For example, register `EmailCell` under the column’s component name, `App::Columns/Email`, to display email addresses as links. Register these components once in your app’s Inertia entry point.
+After [client-side setup](./installation.md#client-side-setup), add a file to `Components/DataTable/Columns` for each cell renderer. For example, the following component is available to PHP columns as `DataTable::Columns/Email`. A nested file such as `Columns/Billing/Amount.vue` becomes `DataTable::Columns/Billing/Amount`.
 
 ::: code-group
 
-```tsx [React]
-import { createRoot } from 'react-dom/client'
-import { DataTableProvider } from '@merq/datatable/react'
+<<< ../playground/resources/js/Components/DataTable/Columns/Email.tsx [React]
 
-import TextCell from './components/datatable/columns/TextCell'
-import EmailCell from './components/datatable/columns/EmailCell'
+<<< ../playground/resources/js/Components/DataTable/Columns/Email.vue [Vue]
 
-const components = {
-  'DataTable::Columns/Text': TextCell,
-  'App::Columns/Email': EmailCell,
-}
-
-// Inside the existing Inertia setup({ el, App, props }) callback
-createRoot(el).render(
-  <DataTableProvider components={components}>
-    <App {...props} />
-  </DataTableProvider>,
-)
-```
-
-```ts [Vue]
-import { createApp, h } from 'vue'
-import { DataTablePlugin } from '@merq/datatable/vue'
-
-import TextCell from './components/datatable/columns/TextCell.vue'
-import EmailCell from './components/datatable/columns/EmailCell.vue'
-
-const components = {
-  'DataTable::Columns/Text': TextCell,
-  'App::Columns/Email': EmailCell,
-}
-
-// Inside the existing Inertia setup({ el, App, props, plugin }) callback
-createApp({ render: () => h(App, props) })
-  .use(plugin)
-  .use(DataTablePlugin, { components })
-  .mount(el)
-```
-
-```ts [Vue + Reka UI]
-import { createApp, h } from 'vue'
-import { DataTablePlugin } from '@merq/datatable/vue/reka'
-
-import TextCell from './components/datatable/columns/TextCell.vue'
-import EmailCell from './components/datatable/columns/EmailCell.vue'
-
-const components = {
-  'DataTable::Columns/Text': TextCell,
-  'App::Columns/Email': EmailCell,
-}
-
-// Inside the existing Inertia setup({ el, App, props, plugin }) callback
-createApp({ render: () => h(App, props) })
-  .use(plugin)
-  .use(DataTablePlugin, { components })
-  .mount(el)
-```
+<<< ../playground/resources/js/Components/DataTable/Columns/Email.vue [Vue + Reka UI]
 
 :::
+
+Return the same name from the column's `component()` method. The values returned by `toView()` become props on the renderer.
+
+<<< ../playground/app/Tables/Columns/Email.php
 
 ### Link a cell
 

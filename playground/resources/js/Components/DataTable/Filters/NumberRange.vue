@@ -36,7 +36,7 @@
 <script setup lang="ts">
 import type { DataTableRangeFilterControl } from '@merq/datatable/vue'
 import { computed } from 'vue'
-import { comparisonOptions } from '../../../../filterPresentation'
+import { comparisonOptions } from '../../../filterPresentation'
 
 const props = defineProps<DataTableRangeFilterControl>()
 defineOptions({ inheritAttrs: false })

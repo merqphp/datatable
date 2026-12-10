@@ -12,7 +12,7 @@ export type { DataTableRootSlotProps, DataTableRowSlotProps } from '../shared'
 
 export type DataTableComponents = Readonly<Record<string, Component>>
 
-export interface DataTablePluginOptions {
+export interface DataTableOptions {
   components: DataTableComponents
 }
 

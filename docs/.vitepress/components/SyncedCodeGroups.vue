@@ -19,7 +19,8 @@ function syncSelection(event: Event) {
   for (const group of container.querySelectorAll('.vp-code-group')) {
     if (group.contains(selected)) continue
     const tabs = Array.from(group.querySelectorAll<HTMLInputElement>(':scope > .tabs > input'))
-    const index = tabs.findIndex((tab) => tab.labels?.[0]?.dataset.title === title)
+    const titles = tabs.map((tab) => tab.labels?.[0]?.dataset.title)
+    const index = titles.indexOf(title === 'Vue + Reka UI' && !titles.includes(title) ? 'Vue' : title)
     const blocks = group.querySelector(':scope > .blocks')?.children
     if (index < 0 || !blocks?.[index]) continue
 

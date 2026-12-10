@@ -140,47 +140,13 @@ $table->getColumn('reference')?->title('Order number');
 
 ## Register filter controls
 
-Register local filter components alongside the cell renderers. `Boolean` uses the select control. Number and date ranges can share one range control. The search field is part of your toolbar and needs no registration. For the provider or plugin setup, see [Register cell renderers](./frontend-table.md#register-cell-renderers).
+Place filter controls in `Components/DataTable/Filters`. The [component registration in your Inertia entry point](./installation.md#client-side-setup) picks them up alongside column renderers.
 
-::: code-group
-
-```tsx [React]
-import SelectFilter from './components/datatable/filters/SelectFilter'
-import RangeFilter from './components/datatable/filters/RangeFilter'
-
-const components = {
-  // Existing cell renderers
-  'DataTable::Filters/Select': SelectFilter,
-  'DataTable::Filters/NumberRange': RangeFilter,
-  'DataTable::Filters/DateRange': RangeFilter,
-}
-```
-
-```ts [Vue]
-import SelectFilter from './components/datatable/filters/SelectFilter.vue'
-import RangeFilter from './components/datatable/filters/RangeFilter.vue'
-
-const components = {
-  // Existing cell renderers
-  'DataTable::Filters/Select': SelectFilter,
-  'DataTable::Filters/NumberRange': RangeFilter,
-  'DataTable::Filters/DateRange': RangeFilter,
-}
-```
-
-```ts [Vue + Reka UI]
-import SelectFilter from './components/datatable/filters/SelectFilter.vue'
-import RangeFilter from './components/datatable/filters/RangeFilter.vue'
-
-const components = {
-  // Existing cell renderers
-  'DataTable::Filters/Select': SelectFilter,
-  'DataTable::Filters/NumberRange': RangeFilter,
-  'DataTable::Filters/DateRange': RangeFilter,
-}
-```
-
-:::
+| PHP filter | Renderer filename |
+| --- | --- |
+| `Select`, `Boolean` | `Select.tsx` or `Select.vue` |
+| `NumberRange` | `NumberRange.tsx` or `NumberRange.vue` |
+| `DateRange` | `DateRange.tsx` or `DateRange.vue` |
 
 ## Register an application-defined filter
 
@@ -190,15 +156,15 @@ The playground’s **Workload** filter combines an activity choice and a minimum
 
 Use `resolve()` to validate submitted values and return `null` for an empty selection. Use `defaultValue()` for the widget’s starting model. For Workload that means “any activity” and a blank minimum. Calling `clear()` restores that model and removes the entire filter from the URL.
 
-Register `'App::Filters/Workload': WorkloadFilter` alongside the built-in controls above. The renderer receives `modelValue`, `update(value)`, `clear()` and `applied`. Pass the complete updated value to `update()`. Nested objects and lists travel with the filter, including on reload and browser Back.
+Place the renderer in `Components/DataTable/Filters/Workload.tsx` or `Workload.vue` to match `DataTable::Filters/Workload`. The renderer receives `modelValue`, `update(value)`, `clear()` and `applied`. Pass the complete updated value to `update()`. Nested objects and lists travel with the filter, including on reload and browser Back.
 
 ::: code-group
 
-<<< ../playground/resources/js/react/components/datatable/filters/WorkloadFilter.tsx [React]
+<<< ../playground/resources/js/Components/DataTable/Filters/Workload.tsx [React]
 
-<<< ../playground/resources/js/vue/components/datatable/filters/WorkloadFilter.vue [Vue]
+<<< ../playground/resources/js/Components/DataTable/Filters/Workload.vue [Vue]
 
-<<< ../playground/resources/js/vue/components/datatable/filters/WorkloadFilter.vue [Vue + Reka UI]
+<<< ../playground/resources/js/Components/DataTable/Filters/Workload.vue [Vue + Reka UI]
 
 :::
 
@@ -305,11 +271,11 @@ The registered `SelectFilter` receives the label, available options, current sel
 
 ::: code-group
 
-<<< ../playground/resources/js/react/components/datatable/filters/SelectFilter.tsx [React]
+<<< ../playground/resources/js/Components/DataTable/Filters/Select.tsx [React]
 
-<<< ../playground/resources/js/vue/components/datatable/filters/SelectFilter.vue [Vue]
+<<< ../playground/resources/js/Components/DataTable/Filters/Select.vue [Vue]
 
-<<< ../playground/resources/js/vue/components/datatable/filters/SelectFilter.vue [Vue + Reka UI]
+<<< ../playground/resources/js/Components/DataTable/Filters/Select.vue [Vue + Reka UI]
 
 :::
 
@@ -319,11 +285,11 @@ Use `operator` and `setOperator` for the comparison picker. When `isInterval` is
 
 ::: code-group
 
-<<< ../playground/resources/js/react/components/datatable/filters/RangeFilter.tsx [React]
+<<< ../playground/resources/js/Components/DataTable/Filters/NumberRange.tsx [React]
 
-<<< ../playground/resources/js/vue/components/datatable/filters/RangeFilter.vue [Vue]
+<<< ../playground/resources/js/Components/DataTable/Filters/NumberRange.vue [Vue]
 
-<<< ../playground/resources/js/vue/components/datatable/filters/RangeFilter.vue [Vue + Reka UI]
+<<< ../playground/resources/js/Components/DataTable/Filters/NumberRange.vue [Vue + Reka UI]
 
 :::
 

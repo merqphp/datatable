@@ -27,7 +27,7 @@
 
 <script setup lang="ts">
 import type { DataTableCustomFilterControl } from '@merq/datatable/vue'
-import type { WorkloadValue } from '../../../../filterPresentation'
+import type { WorkloadValue } from '../../../filterPresentation'
 
 defineProps<DataTableCustomFilterControl<WorkloadValue>>()
 </script>

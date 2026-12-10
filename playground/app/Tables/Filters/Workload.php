@@ -11,7 +11,7 @@ class Workload extends Filter
 {
     public function component(): string
     {
-        return 'App::Filters/Workload';
+        return 'DataTable::Filters/Workload';
     }
 
     public function defaultValue(): array

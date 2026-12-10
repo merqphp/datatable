@@ -1,5 +1,5 @@
 import type { DataTableCustomFilterControl } from '@merq/datatable/react'
-import type { WorkloadValue } from '../../../../filterPresentation'
+import type { WorkloadValue } from '../../../filterPresentation'
 
 export default function WorkloadFilter({
   modelValue,

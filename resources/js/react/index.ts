@@ -11,7 +11,8 @@ export {
 export { DataTableRow } from './DataTableRow'
 export { DataTableCell } from './DataTableCell'
 export { DataTableCellContent } from './DataTableCellContent'
-export { DataTableProvider } from './DataTableProvider'
+export { createDataTable, DataTableProvider } from './DataTableProvider'
+export { resolveComponents } from './resolveComponents'
 export { DataTablePagination } from './DataTablePagination'
 export {
   DataTablePaginationFirst,
@@ -34,6 +35,7 @@ export type {
   DataTableCellContentProps,
   DataTableComponents,
   DataTableProviderProps,
+  DataTableOptions,
   DataTablePaginationProps,
   DataTablePaginationButtonProps,
   DataTablePerPageProps,

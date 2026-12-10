@@ -8,7 +8,7 @@ class Email extends Column
 {
     public function component(): string
     {
-        return 'App::Columns/Email';
+        return 'DataTable::Columns/Email';
     }
 
     public function toView(mixed $value, mixed $resource): array

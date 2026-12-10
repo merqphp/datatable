@@ -1,5 +1,5 @@
 import type { DataTableRangeFilterControl, RangeOperator } from '@merq/datatable/react'
-import { comparisonOptions } from '../../../../filterPresentation'
+import { comparisonOptions } from '../../../filterPresentation'
 
 export default function RangeFilter(filter: DataTableRangeFilterControl) {
   return (

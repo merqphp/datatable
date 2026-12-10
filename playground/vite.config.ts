@@ -12,7 +12,7 @@ export default defineConfig({
       input: ['resources/js/react/app.tsx', 'resources/js/vue/app.ts'],
       refresh: ['app/Http/**', 'resources/views/**', 'routes/**'],
     }),
-    react({ include: /\/react\/.*\.[jt]sx?$/ }),
+    react({ include: [/\/react\/.*\.[jt]sx?$/, /\/Components\/DataTable\/.*\.tsx$/] }),
     vue(),
     {
       // Avoid React refresh transforms in Vue SFCs until vitejs/vite-plugin-vue#798 is fixed.
@@ -23,15 +23,7 @@ export default defineConfig({
   ],
   resolve: {
     alias: {
-      '@merq/datatable/react': fileURLToPath(
-        new URL('./vendor/merq/datatable/dist/react/index.js', import.meta.url),
-      ),
-      '@merq/datatable/vue/reka': fileURLToPath(
-        new URL('./vendor/merq/datatable/dist/vue/reka/index.js', import.meta.url),
-      ),
-      '@merq/datatable/vue': fileURLToPath(
-        new URL('./vendor/merq/datatable/dist/vue/index.js', import.meta.url),
-      ),
+      '@merq/datatable': fileURLToPath(new URL('./vendor/merq/datatable', import.meta.url)),
     },
     dedupe: ['react', 'react-dom', 'vue', '@inertiajs/core', '@inertiajs/react', '@inertiajs/vue3'],
   },

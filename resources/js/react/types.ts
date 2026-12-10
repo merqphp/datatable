@@ -17,8 +17,11 @@ import type {
 
 export type DataTableComponents = Readonly<Record<string, ComponentType<any>>>
 
-export interface DataTableProviderProps {
+export interface DataTableOptions {
   components: DataTableComponents
+}
+
+export interface DataTableProviderProps extends DataTableOptions {
   children: ReactNode
 }
 

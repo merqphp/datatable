@@ -1,6 +1,6 @@
 import { useId, useState } from 'react'
 import type { DataTableSelectFilterControl } from '@merq/datatable/react'
-import { chooseOption, selectedValues } from '../../../../filterPresentation'
+import { chooseOption, selectedValues } from '../../../filterPresentation'
 
 export default function SelectFilter(filter: DataTableSelectFilterControl) {
   const group = useId()

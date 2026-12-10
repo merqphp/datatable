@@ -10,7 +10,7 @@ export { default as DataTableHeading } from './DataTableHeading.vue'
 export { default as DataTableRow } from './DataTableRow.vue'
 export { default as DataTableCell } from './DataTableCell.vue'
 export { default as DataTableCellContent } from '../DataTableCellContent.vue'
-export { DataTablePlugin } from '../components'
+export { createDataTable, DataTablePlugin, resolveComponents } from '../components'
 export { default as DataTablePagination } from './DataTablePagination.vue'
 export { default as DataTableGoToPage } from './DataTableGoToPage.vue'
 export { default as DataTablePaginationInput } from './DataTablePaginationInput.vue'
@@ -30,7 +30,8 @@ export type {
   DataTableCellProps,
   DataTableCellContentProps,
   DataTableComponents,
-  DataTablePluginOptions,
+  DataTableOptions,
+  DataTableOptions as DataTablePluginOptions,
   DataTablePaginationProps,
   DataTablePaginationButtonProps,
 } from './types'
