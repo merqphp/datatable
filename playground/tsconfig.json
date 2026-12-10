@@ -19,6 +19,7 @@
             "node"
         ],
         "paths": {
+            "@/*": ["./resources/js/*"],
             "@merq/datatable/*": [
                 "./vendor/merq/datatable/*"
             ]

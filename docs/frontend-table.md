@@ -337,7 +337,7 @@ Give each PHP table its own query prefix with `withQueryPrefix()`, for example `
 
 ```tsx [React]
 import type { DataTableValue } from '@merq/datatable/react'
-import DataTable from './components/datatable/DataTable'
+import { DataTable } from '@/Components/DataTable'
 
 export default function Directory({ active, inactive }: { active: DataTableValue; inactive: DataTableValue }) {
   return (
@@ -357,7 +357,7 @@ export default function Directory({ active, inactive }: { active: DataTableValue
 
 <script setup lang="ts">
 import type { DataTableValue } from '@merq/datatable/vue'
-import DataTable from './components/datatable/DataTable.vue'
+import { DataTable } from '@/Components/DataTable'
 
 defineProps<{ active: DataTableValue; inactive: DataTableValue }>()
 </script>
@@ -371,7 +371,7 @@ defineProps<{ active: DataTableValue; inactive: DataTableValue }>()
 
 <script setup lang="ts">
 import type { DataTableValue } from '@merq/datatable/vue/reka'
-import DataTable from './components/reka/DataTable.vue'
+import { DataTable } from '@/Components/DataTable'
 
 defineProps<{ active: DataTableValue; inactive: DataTableValue }>()
 </script>

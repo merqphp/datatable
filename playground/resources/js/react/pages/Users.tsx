@@ -2,7 +2,7 @@ import { Head, router } from '@inertiajs/react'
 import type { DataTableRootProps, DataTableValue } from '@merq/datatable/react'
 import { frontends, sources, type Source } from '../../examples'
 import type { User } from '../../types'
-import DataTable from '../components/datatable/DataTable'
+import { DataTable } from '@/Components/DataTable/react'
 import TwoTables from '../components/TwoTables'
 
 export default function Users({

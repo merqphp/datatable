@@ -28,8 +28,8 @@
 import { computed } from 'vue'
 import type { DataTableValue } from '@merq/datatable/vue'
 import type { Frontend } from '../../examples'
-import DataTable from './datatable/DataTable.vue'
-import RekaDataTable from './reka/DataTable.vue'
+import { DataTable } from '@/Components/DataTable/vue'
+import { DataTable as RekaDataTable } from '@/Components/DataTable/vue/reka'
 
 const props = defineProps<{
   active: DataTableValue

@@ -1,5 +1,5 @@
 import type { DataTableValue } from '@merq/datatable/react'
-import DataTable from './datatable/DataTable'
+import { DataTable } from '@/Components/DataTable/react'
 
 export default function TwoTables({
   active,

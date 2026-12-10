@@ -14,7 +14,7 @@ import type { DataTableRootProps, DataTableValue } from '@merq/datatable/vue/rek
 import type { Source } from '../../../examples'
 import type { User } from '../../../types'
 import UsersLayout from '../../components/UsersLayout.vue'
-import DataTable from '../../components/reka/DataTable.vue'
+import { DataTable } from '@/Components/DataTable/vue/reka'
 
 defineProps<{
   users: DataTableValue<User>
