@@ -15,11 +15,11 @@ export default defineConfig({
   ],
   themeConfig: {
     sidebar: [
+      { text: 'Introduction', link: '/' },
+      { text: 'Installation', link: '/installation' },
       {
-        text: 'Essentials',
+        text: 'Getting Started',
         items: [
-          { text: 'Introduction', link: '/' },
-          { text: 'Installation', link: '/installation' },
           { text: 'Basics', link: '/basics' },
           { text: 'Columns', link: '/columns' },
         ],
