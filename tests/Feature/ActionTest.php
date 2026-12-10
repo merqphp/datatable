@@ -7,11 +7,42 @@ use Merq\DataTable\Action;
 use Merq\DataTable\Table;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
+it('extends class actions by name and uses the same definitions for display and execution', function () {
+    $table = new class extends Table
+    {
+        public function actions(): array
+        {
+            return [
+                Action::event('open', 'Open', 'directory:open'),
+                Action::event('inspect', 'Inspect', 'directory:inspect'),
+            ];
+        }
+    };
+    $table->setSource(['a' => ['name' => 'Ada']]);
+    $open = Action::server('open', 'Open profile', fn ($row) => $row['name']);
+    $table->withActions(collect([$open, null, Action::event('copy', 'Copy', 'directory:copy')]));
+    $table->action('inspect')->confirm('Inspect this row?');
+    $copy = Action::event('copy', 'Copy name', 'directory:copy-name');
+    $table->addAction($copy);
+
+    $request = Request::create('/', 'POST', ['row' => 'a', 'action' => 'open']);
+    $view = $table->toInertiaProperty(new PropertyContext('users', [], $request));
+    $actions = $view['rows'][0]['actions'];
+
+    expect(array_column($actions, 'name'))->toBe(['open', 'inspect', 'copy'])
+        ->and($actions[0]['type'])->toBe('server')
+        ->and($actions[1]['confirmation'])->toBe('Inspect this row?')
+        ->and($actions[2]['event'])->toBe('directory:copy-name')
+        ->and($table->action('open'))->toBe($open)
+        ->and($table->action('missing'))->toBeNull()
+        ->and($table->runAction($request))->toBe('Ada');
+});
+
 it('resolves row actions from the registered table and rechecks authorization at execution', function () {
     $permitted = true;
     $table = Table::make(['a' => ['name' => 'Ada'], 'b' => ['name' => 'Bea']])->searchable(['name'])
-        ->action(Action::event('inspect', 'Inspect', 'directory:inspect'))
-        ->action(Action::server('open', 'Open', fn ($row) => $row['name'])->can(function () use (&$permitted) {
+        ->addAction(Action::event('inspect', 'Inspect', 'directory:inspect'))
+        ->addAction(Action::server('open', 'Open', fn ($row) => $row['name'])->can(function () use (&$permitted) {
             return $permitted;
         }));
     $request = Request::create('/?search=Ada', 'POST', ['row' => 'a', 'action' => 'open']);
@@ -30,7 +61,7 @@ it('resolves row actions from the registered table and rechecks authorization at
 it('applies bulk eligibility and rejects stale scopes and mixed targets', function () {
     $table = Table::make(['a' => ['active' => true], 'b' => ['active' => false], 'c' => ['active' => true]])
         ->selectable(fn ($row) => $row['active'])
-        ->action(Action::server('archive', 'Archive', fn ($items) => $items->keys()->all())->bulk());
+        ->addAction(Action::server('archive', 'Archive', fn ($items) => $items->keys()->all())->bulk());
     $scope = $table->toInertiaProperty(new PropertyContext('users', [], Request::create('/')))['selectionScope'];
     $run = fn ($selection, $extra = []) => $table->runAction(Request::create('/', 'POST', [
         'action' => 'archive', 'selection' => $selection, ...$extra,
@@ -44,7 +75,7 @@ it('applies bulk eligibility and rejects stale scopes and mixed targets', functi
 it('enforces action-specific bulk permissions independently of the selection predicate', function () {
     $allowed = true;
     $table = Table::make(['a' => ['team' => 'A'], 'b' => ['team' => 'B']])->selectable()
-        ->action(Action::server('archive', 'Archive', fn ($items) => $items->keys()->all())
+        ->addAction(Action::server('archive', 'Archive', fn ($items) => $items->keys()->all())
             ->bulk()->forRows(fn ($row) => $row['team'] === 'A')
             ->can(function () use (&$allowed) {
                 return $allowed;

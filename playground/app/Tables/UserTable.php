@@ -2,12 +2,16 @@
 
 namespace App\Tables;
 
+use App\Models\User;
 use App\Tables\Columns\Email;
 use App\Tables\Filters\Workload;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\LazyCollection;
 use Laravel\Scout\Builder as ScoutBuilder;
+use Merq\DataTable\Action;
 use Merq\DataTable\Columns\Text;
 use Merq\DataTable\FilterState;
 use Merq\DataTable\Filters\Boolean;
@@ -65,6 +69,21 @@ class UserTable extends Table
             NumberRange::make('Projects', 'projects'),
             Workload::make('Workload', 'workload'),
             DateRange::make('Joined', 'created_at')->name('joined'),
+        ];
+    }
+
+    public function actions(): array
+    {
+        return [
+            Action::server('deactivate', 'Deactivate selected', function (LazyCollection $records) {
+                // Snapshot the keys before an update can change membership of a filtered result.
+                DB::transaction(function () use ($records) {
+                    $ids = $records->keys()->all();
+                    foreach (array_chunk($ids, 500) as $chunk) {
+                        User::query()->whereKey($chunk)->where('active', true)->update(['active' => false]);
+                    }
+                });
+            })->bulk()->confirm('Deactivate the selected users?'),
         ];
     }
 

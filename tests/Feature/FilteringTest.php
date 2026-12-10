@@ -75,7 +75,7 @@ it('disables configured search independently of the remaining filters', function
         2 => ['name' => 'Ben', 'team' => 'A'],
         3 => ['name' => 'Cy', 'team' => 'B'],
     ])->searchable(['name'])->withQueryPrefix('staff_')
-        ->filter(Select::make('Team', 'team')->options(['A' => 'A', 'B' => 'B']));
+        ->addFilter(Select::make('Team', 'team')->options(['A' => 'A', 'B' => 'B']));
     $request = Request::create('/?staff_search=Ada&staff_team=A');
     $render = fn () => $table->toInertiaProperty(new PropertyContext('staff', [], $request));
 
@@ -98,7 +98,7 @@ it('resolves lazy select choices once per visible request for validation and ren
 
         return collect([$key => strtoupper($key)]);
     });
-    $table = Table::make([['team' => 'first'], ['team' => 'second']])->filter($filter);
+    $table = Table::make([['team' => 'first'], ['team' => 'second']])->addFilter($filter);
     $render = fn ($key) => $table->toInertiaProperty(new PropertyContext('table', [], Request::create('/?team='.$key)));
     $filter->displayWhen(false);
     expect($render('first')['rows'])->toHaveCount(2)->and($calls)->toBe(0);

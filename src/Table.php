@@ -160,20 +160,16 @@ class Table implements ProvidesInertiaProperty
     protected bool $sortingDisabled = false;
 
     /**
-     * @var 'asc'|'desc'
+     * Direction used when the request has no active column sort.
      */
-    protected string $defaultSortDirection = 'asc';
+    protected SortDirection $defaultSortDirection = SortDirection::Ascending;
 
     /**
      * Order by a visible column or provide a source callback independent of any column.
      * Return the sorted collection or modify the builder. Pass null to restore the source order.
      */
-    public function defaultSort(string|Closure|null $column, string $direction = 'asc'): static
+    public function defaultSort(string|Closure|null $column, SortDirection $direction = SortDirection::Ascending): static
     {
-        if (! in_array($direction, ['asc', 'desc'], true)) {
-            throw new InvalidArgumentException('The default sort direction must be asc or desc.');
-        }
-
         $this->defaultSort = $column;
         $this->defaultSortDirection = $direction;
 
@@ -193,7 +189,7 @@ class Table implements ProvidesInertiaProperty
     /**
      * Resolve the requested sort column and direction, falling back to the table default.
      *
-     * @return array{?string, string}
+     * @return array{?string, SortDirection}
      */
     protected function resolveSort(Request $request, Collection $columns): array
     {
@@ -203,7 +199,7 @@ class Table implements ProvidesInertiaProperty
 
         $defaultId = is_string($this->defaultSort) ? $this->defaultSort : null;
         if ($defaultId !== null) {
-            $column = $this->getColumn($defaultId);
+            $column = $this->column($defaultId);
             if ($column === null || (! $column->isSortingDisabled() && $column->getSortUsing() === null)) {
                 throw new LogicException('The default sort column must exist and be sortable.');
             }
@@ -213,8 +209,9 @@ class Table implements ProvidesInertiaProperty
 
         $id = $query[$this->qualifyQueryField('sort_by')] ?? null;
 
-        $direction = $query[$this->qualifyQueryField('sort_direction')] ?? null;
-        if (is_string($id) && $columns->get($id)?->getSortUsing() !== null && in_array($direction, ['asc', 'desc'], true)) {
+        $input = $query[$this->qualifyQueryField('sort_direction')] ?? null;
+        $direction = is_string($input) ? SortDirection::tryFrom($input) : null;
+        if ($direction !== null && is_string($id) && $columns->get($id)?->getSortUsing() !== null) {
             return [$id, $direction];
         }
 
@@ -251,7 +248,7 @@ class Table implements ProvidesInertiaProperty
         return [];
     }
 
-    public function filter(Filter $filter): static
+    public function addFilter(Filter $filter): static
     {
         if ($this->filterDefinitions === null) {
             $this->additionalFilters[] = $filter;
@@ -266,7 +263,7 @@ class Table implements ProvidesInertiaProperty
     {
         foreach ($filters as $filter) {
             if ($filter !== null) {
-                $this->filter($filter);
+                $this->addFilter($filter);
             }
         }
 
@@ -293,7 +290,7 @@ class Table implements ProvidesInertiaProperty
     /**
      * Access a registered definition to customize this table instance.
      */
-    public function getFilter(string $name): ?Filter
+    public function filter(string $name): ?Filter
     {
         return $this->getFilters()[$name] ?? null;
     }
@@ -343,7 +340,7 @@ class Table implements ProvidesInertiaProperty
             $filters = ['search' => $this->search] + $filters;
         }
 
-        return new FilterState($filters, $request->query(), $this->queryPrefix ?? '');
+        return new FilterState($filters, $request->query(), $this->queryPrefix ?? '', $request);
     }
 
     public static function make(Source|Builder|ScoutBuilder|Collection|array|null $source = null): static
@@ -428,7 +425,7 @@ class Table implements ProvidesInertiaProperty
     /**
      * Resolve visibility once for querying, sorting, and rendering this request.
      *
-     * @return array{SourceResult, FilterState, Collection, ?string, string}
+     * @return array{SourceResult, FilterState, Collection, ?string, SortDirection}
      */
     protected function resolveTable(Request $request): array
     {
@@ -453,7 +450,7 @@ class Table implements ProvidesInertiaProperty
     }
 
     /**
-     * @return array{Source, Collection, ?string, string}
+     * @return array{Source, Collection, ?string, SortDirection}
      */
     protected function resolveSource(Request $request, FilterState $filters): array
     {
@@ -659,9 +656,11 @@ class Table implements ProvidesInertiaProperty
         return $this->columns;
     }
 
-    public function column(Column $column): static
+    public function addColumn(?Column $column): static
     {
-        $this->getColumns()->add($column);
+        if ($column !== null) {
+            $this->getColumns()->add($column);
+        }
 
         return $this;
     }
@@ -669,10 +668,14 @@ class Table implements ProvidesInertiaProperty
     /**
      * Append columns or modify the current collection using a callback.
      *
-     * @param  array<array-key, Column|null>|Collection<array-key, Column|null>|ColumnCollection|Closure(ColumnCollection): (ColumnCollection|Collection|array|null)  $columns
+     * @param  array<array-key, Column|null>|Collection<array-key, Column|null>|ColumnCollection|(Closure(ColumnCollection): (ColumnCollection|Collection|array|null))|null  $columns
      */
-    public function withColumns(array|Collection|ColumnCollection|Closure $columns): static
+    public function withColumns(array|Collection|ColumnCollection|Closure|null $columns): static
     {
+        if ($columns === null) {
+            return $this;
+        }
+
         if ($columns instanceof Closure) {
             $current = $this->getColumns();
             $result = $columns($current);
@@ -685,9 +688,7 @@ class Table implements ProvidesInertiaProperty
         }
 
         foreach ($columns instanceof ColumnCollection ? $columns->all() : $columns as $column) {
-            if ($column !== null) {
-                $this->column($column);
-            }
+            $this->addColumn($column);
         }
 
         return $this;
@@ -696,7 +697,7 @@ class Table implements ProvidesInertiaProperty
     /**
      * Access a registered column by its ID, including one defined in columns().
      */
-    public function getColumn(string $name): ?Column
+    public function column(string $name): ?Column
     {
         return $this->getColumns()->all()->get($name);
     }
@@ -873,7 +874,7 @@ class Table implements ProvidesInertiaProperty
         $seen = [];
         foreach ($items as $key => $resource) {
             $id = $this->resolveRowKey($resource, $key);
-            if ($this->rowKey !== null || $this->selectable !== false || $this->tableActions !== []) {
+            if ($this->rowKey !== null || $this->selectable !== false || $this->resolvedActions() !== []) {
                 if (isset($seen[$id])) {
                     throw new LogicException("Duplicate table row key [{$id}].");
                 }
@@ -1007,8 +1008,8 @@ class Table implements ProvidesInertiaProperty
                         $header['sorting'] = [
                             'columnField' => $this->qualifyQueryField('sort_by'),
                             'directionField' => $this->qualifyQueryField('sort_direction'),
-                            'direction' => $sortColumn === (string) $id ? $direction : null,
-                            'defaultDirection' => $this->defaultSort === (string) $id ? $this->defaultSortDirection : null,
+                            'direction' => $sortColumn === (string) $id ? $direction->value : null,
+                            'defaultDirection' => $this->defaultSort === (string) $id ? $this->defaultSortDirection->value : null,
                         ];
                     }
 

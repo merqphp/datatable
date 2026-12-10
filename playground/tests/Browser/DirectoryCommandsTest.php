@@ -67,9 +67,9 @@ it('dispatches an application event from a row without selection', function (str
         Inertia::render($frontend === 'vue-reka' ? 'Reka/Users' : 'Users', [
             'source' => 'collection',
             'users' => Table::make(['member' => ['name' => 'Ada']])
-                ->column(Text::make('Name'))
+                ->addColumn(Text::make('Name'))
                 ->mapResource(fn ($row) => $row['name'])
-                ->action(Action::event('inspect', 'Inspect user', 'directory:inspect')),
+                ->addAction(Action::event('inspect', 'Inspect user', 'directory:inspect')),
         ]));
     $page = visit("/{$frontend}/row-event")->assertMissing('#directory tbody input[type=checkbox]');
     $page->script('document.addEventListener("directory:inspect", event => { window.inspected = event.detail.row.resource })');

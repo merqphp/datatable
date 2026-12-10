@@ -25,7 +25,7 @@ it('distinguishes an empty source from a search or filter with no matches', func
             'array' => $builder->get()->toArray(),
         };
         $table = Table::make($source)->paginate($paginate)->withQueryPrefix('t_')
-            ->searchable(['name'])->filter(Boolean::make('Active', 'active'));
+            ->searchable(['name'])->addFilter(Boolean::make('Active', 'active'));
 
         return $table->toInertiaProperty(new PropertyContext('table', [], Request::create('/', 'GET', $query)))['emptyState'] ?? null;
     };

@@ -54,6 +54,26 @@ it('resolves dependencies regardless of definition order and ignores hidden sele
         ->and($invalid['rows'])->toHaveCount(2);
 });
 
+it('evaluates column and filter visibility with the request resolving the table', function () {
+    $table = Table::make([['active' => true]])->withFilters([
+        Boolean::make('Active', 'active'),
+        Boolean::make('Paid', 'paid')->displayUnless(
+            fn (FilterState $filters, Request $request) => $request->is('public') || ! $filters->isApplied('active')
+        ),
+    ])->addColumn(Text::make('Paid')->name('paid')->displayWhen(
+        fn (FilterState $filters, Request $request) => $request->is('staff') && $filters->isApplied('active')
+    ));
+
+    $render = fn ($url) => $table->toInertiaProperty(new PropertyContext('users', [], Request::create($url)));
+    $staff = $render('/staff?active=1');
+    $public = $render('/public?active=1');
+
+    expect(array_column($staff['filters'], 'name'))->toBe(['active', 'paid'])
+        ->and(array_column($staff['columns'], 'id'))->toBe(['paid'])
+        ->and(array_column($public['filters'], 'name'))->toBe(['active'])
+        ->and($public['columns'])->toBe([]);
+});
+
 it('customizes class-defined filters and columns on an existing table', function () {
     $table = new class extends Table
     {
@@ -70,9 +90,9 @@ it('customizes class-defined filters and columns on an existing table', function
     $table->setSource([['name' => 'Ana', 'active' => true, 'paid' => false]])->searchable(['name'])
         ->onlyFilters('paid')->onlyFilters(['active', 'extra'])->exceptFilters('paid')
         ->onlyColumns(['paid', 'name'])->exceptColumns('paid')->defaultSort('paid');
-    $table->getFilter('active')->displayUnless(true);
-    $table->getColumn('name')->title('Customer');
-    $table->filter(Boolean::make('Extra', 'extra')->displayUnless(fn (FilterState $filters) => $filters->isApplied('paid')));
+    $table->filter('active')->displayUnless(true);
+    $table->column('name')->title('Customer');
+    $table->addFilter(Boolean::make('Extra', 'extra')->displayUnless(fn (FilterState $filters) => $filters->isApplied('paid')));
     $render = fn () => $table->toInertiaProperty(new PropertyContext('users', [], Request::create('/?paid=1&active=0&search=Ana')));
 
     $view = $render();
@@ -80,7 +100,7 @@ it('customizes class-defined filters and columns on an existing table', function
         ->and(array_column($view['columns'], 'title'))->toBe(['Customer'])
         ->and($view['rows'])->toHaveCount(1);
 
-    $table->getFilter('active')->displayWhen(null);
+    $table->filter('active')->displayWhen(null);
     $table->withoutFilter()->withoutColumns();
     $view = $render();
     expect($view)->not->toHaveKey('filters')

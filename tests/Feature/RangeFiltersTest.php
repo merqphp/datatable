@@ -82,7 +82,7 @@ it('filters grouped Eloquent aggregates before counting and paginating', functio
         ['team' => 2, 'amount' => 5], ['team' => 3, 'amount' => 8],
     ]);
     $table = Table::make(Customer::query()->selectRaw('team, sum(amount) as total')->groupBy('team')->orderBy('team'))
-        ->filter(NumberRange::make('Total', 'total')->having($expression ? DB::raw('sum(amount)') : true))->perPageOptions([1]);
+        ->addFilter(NumberRange::make('Total', 'total')->having($expression ? DB::raw('sum(amount)') : true))->perPageOptions([1]);
     foreach ([
         [['operator' => 'eq', 'value' => '2.5'], 1, 1],
         [['operator' => 'gte', 'value' => '5'], 2, 2],

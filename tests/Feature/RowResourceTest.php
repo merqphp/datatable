@@ -11,7 +11,7 @@ it('maps only returned rows, keeps cell inputs intact and configures selection i
         ['id' => 'u-1', 'email' => 'a@example.com', 'active' => true, 'private' => 'hidden'],
         ['id' => 'u-2', 'email' => 'b@example.com', 'active' => false, 'private' => 'hidden'],
     ];
-    $table = Table::make($rows)->keyBy('id')->column(Text::make('Email'))->perPageOptions([1]);
+    $table = Table::make($rows)->keyBy('id')->addColumn(Text::make('Email'))->perPageOptions([1]);
     $render = fn ($page = 1) => $table->toInertiaProperty(new PropertyContext('users', [], Request::create("/?page={$page}")));
 
     expect($render())->not->toHaveKey('selectable')
@@ -72,7 +72,7 @@ it('enriches the retrieved page before resolving its cells, highlights, links an
             $pages[] = $items->pluck('id')->all();
             $items->transform(fn ($row) => $row + ['label' => 'Item '.$row['id']]);
         })
-        ->column(Text::make('Label')->link(fn ($row, $value) => $value === 'Item 3' ? '/items/'.$row['id'] : null)
+        ->addColumn(Text::make('Label')->link(fn ($row, $value) => $value === 'Item 3' ? '/items/'.$row['id'] : null)
             ->summarize(fn ($items) => $items->first()['label']))
         ->highlight(fn ($row) => $row['label'] === 'Item 3' ? 'review' : null)
         ->mapResource(fn ($row) => $row['label']);

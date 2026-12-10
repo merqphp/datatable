@@ -61,7 +61,7 @@ it('renders a summary through the custom column without running its row accessor
             return ['label' => $value, 'isSummary' => $resource === null];
         }
     };
-    $table = Table::make([['name' => 'Ada']])->column($column->summarize(fn () => 0));
+    $table = Table::make([['name' => 'Ada']])->addColumn($column->summarize(fn () => 0));
     $context = new PropertyContext('profiles', [], Request::create('/'));
     $result = $table->toInertiaProperty($context);
     expect($result['columns'][0]['summary']['component'])->toBe('Profile')
@@ -70,4 +70,32 @@ it('renders a summary through the custom column without running its row accessor
 
     $column->summarize(null);
     expect($table->toInertiaProperty($context)['columns'][0])->not->toHaveKey('summary');
+});
+
+it('customizes the renderer and props on one column instance', function () {
+    $table = Table::make([['team' => 'Design', 'status' => 'active']])->withColumns([
+        Text::make('Team')->withProps(['placeholder' => 'Unassigned']),
+        Text::make('Status')->name('status')->summarize(fn () => 'Total'),
+    ]);
+    $status = $table->column('status');
+    $status->renderUsing('DataTable::Columns/Badges/Status');
+    $context = new PropertyContext('users', [], Request::create('/'));
+    $view = $table->toInertiaProperty($context);
+    [$team, $badge] = $view['rows'][0]['cells'];
+
+    expect($team['component'])->toBe('DataTable::Columns/Text')
+        ->and((array) $team['props'])->toBe(['value' => 'Design', 'placeholder' => 'Unassigned'])
+        ->and($badge['component'])->toBe('DataTable::Columns/Badges/Status')
+        ->and((array) $badge['props'])->toBe(['value' => 'active']);
+
+    $status->withProps(['size' => 'large'])->withProps(['size' => 'small', 'value' => null]);
+    $view = $table->toInertiaProperty($context);
+    foreach ([$view['rows'][0]['cells'][1], $view['columns'][1]['summary']] as $cell) {
+        expect($cell['component'])->toBe('DataTable::Columns/Badges/Status')
+            ->and((array) $cell['props'])->toBe(['value' => null, 'size' => 'small']);
+    }
+
+    $status->renderUsing(null);
+    expect($table->toInertiaProperty($context)['rows'][0]['cells'][1]['component'])
+        ->toBe('DataTable::Columns/Text');
 });

@@ -42,7 +42,7 @@ it('preserves the Scout query and ranks, and paginates, sorts and summarizes fil
     config(['scout.driver' => $engine]);
     $builder = SearchableCustomer::search('Other')->where('tenant', 1)->orderBy('id');
     $table = Table::make($builder)->searchable()->withQueryPrefix('t_')->perPageOptions([1, 2])
-        ->column(Text::make('Amount')->name('amount')->sortable()
+        ->addColumn(Text::make('Amount')->name('amount')->sortable()
             ->summarize(fn ($matches) => $matches->sum('amount'), all: true))
         ->withFilters([
             Select::make('Team', 'team')->multiple()->options(['A' => 'A', 'B' => 'B']),
@@ -95,7 +95,7 @@ it('supports class-defined Scout builders, custom callbacks and limited result w
     };
     $table->searchable(function (Builder $builder, string $term) {
         $builder->query = strtoupper($term);
-    })->filter(Select::make('Team', 'team')->options(['A' => 'A'])
+    })->addFilter(Select::make('Team', 'team')->options(['A' => 'A'])
         ->using(fn (Builder $builder, $team) => $builder->where('team', $team)))->perPageOptions([2]);
 
     $result = $table->getResult(Request::create('/?page=2'));
@@ -130,7 +130,7 @@ it('resolves cross-page selections within the search, filters, source scope and 
     };
     $table = Table::make($source)->selectionScope('tenant-1')->selectable(fn ($row) => $row->active)
         ->keyBy(fn ($row) => 'c-'.$row->id)->searchable(['name'])->withQueryPrefix('t_')
-        ->filter(Select::make('Team', 'team')->options(['A' => 'A', 'B' => 'B']))->perPageOptions([1]);
+        ->addFilter(Select::make('Team', 'team')->options(['A' => 'A', 'B' => 'B']))->perPageOptions([1]);
     $request = Request::create('/?t_team=A&t_search=Match&t_page=2');
     $view = $table->toInertiaProperty(new PropertyContext('users', [], $request));
     $all = ['scope' => $view['selectionScope'], 'mode' => 'all', 'except' => []];
@@ -154,8 +154,8 @@ it('uses an empty filter constraint for pages, totals and selected records', fun
         'collection' => SearchableCustomer::all(),
     };
     $filter = Boolean::make('Active', 'active')->fallback(fn ($rows) => $rows->where('team', 'B'));
-    $table = Table::make($source)->filter($filter)->selectable()->perPageOptions([1])
-        ->column(Text::make('Amount')->summarize(fn ($source) => $source->sum('amount'), all: true))
+    $table = Table::make($source)->addFilter($filter)->selectable()->perPageOptions([1])
+        ->addColumn(Text::make('Amount')->summarize(fn ($source) => $source->sum('amount'), all: true))
         ->defaultSort(fn ($rows) => $rows instanceof Collection ? $rows->sortByDesc('id') : $rows->orderBy('id', 'desc'));
     $render = fn ($query = '') => $table->toInertiaProperty(new PropertyContext('table', [], Request::create('/'.$query)));
 

@@ -53,7 +53,7 @@ it('restores a bookmarked multiple selection and replaces its full set of values
                 ['name' => 'First row', 'status' => 'open'],
                 ['name' => 'Second row', 'status' => 'paid'],
                 ['name' => 'Third row', 'status' => 'closed'],
-            ])->column(Text::make('Name'))->filter(
+            ])->addColumn(Text::make('Name'))->addFilter(
                 Select::make('Status', 'status')->multiple()
                     ->options(['open' => 'Open', 'paid' => 'Paid', 'closed' => 'Closed'])
             ),
@@ -239,8 +239,8 @@ it('offers a per-filter reset even when a selected option has no summary text', 
         Inertia::render($frontend === 'vue-reka' ? 'Reka/Users' : 'Users', [
             'source' => 'collection',
             'users' => Table::make([['name' => 'Ada', 'code' => '0'], ['name' => 'Adam', 'code' => '1']])
-                ->column(Text::make('Name'))->searchable(['name'])
-                ->filter(Select::make('Code', 'code')->options([0 => '', 1 => 'One'])),
+                ->addColumn(Text::make('Name'))->searchable(['name'])
+                ->addFilter(Select::make('Code', 'code')->options([0 => '', 1 => 'One'])),
         ]));
 
     visit("/{$frontend}/empty-label-test?code=0&search=Ada")

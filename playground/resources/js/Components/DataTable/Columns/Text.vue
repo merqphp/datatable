@@ -1,9 +1,10 @@
 <template>
-  {{ value ?? '—' }}
+  {{ value ?? placeholder }}
 </template>
 
 <script setup lang="ts">
-defineProps<{
+const { value, placeholder = '—' } = defineProps<{
   value: string | number | null
+  placeholder?: string
 }>()
 </script>

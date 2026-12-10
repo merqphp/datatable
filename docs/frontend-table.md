@@ -8,21 +8,7 @@ A compact picker and a full-page table can use the same primitives with differen
 
 ## Register cell renderers
 
-After [client-side setup](./installation.md#client-side-setup), add a file to `Components/DataTable/Columns` for each cell renderer. For example, the following component is available to PHP columns as `DataTable::Columns/Email`. A nested file such as `Columns/Billing/Amount.vue` becomes `DataTable::Columns/Billing/Amount`.
-
-::: code-group
-
-<<< ../playground/resources/js/Components/DataTable/Columns/Email.tsx [React]
-
-<<< ../playground/resources/js/Components/DataTable/Columns/Email.vue [Vue]
-
-<<< ../playground/resources/js/Components/DataTable/Columns/Email.vue [Vue + Reka UI]
-
-:::
-
-Return the same name from the column's `component()` method. The values returned by `toView()` become props on the renderer.
-
-<<< ../playground/app/Tables/Columns/Email.php
+Use the application's registered cell renderers when composing the table body. See [Render a cell](./columns.md#render-a-cell) for the text renderer and [Custom columns](./advanced/custom-columns.md) to pair a PHP column with its own component.
 
 ### Link a cell
 
@@ -173,7 +159,7 @@ To start with the newest records, use `->defaultSort('joined', 'desc')` when bui
 
 A default order can also be independent of the visible columns. For example, an Eloquent table can use `$table->defaultSort(fn ($orders) => $orders->orderByDesc('priority')->orderBy('id'))`. Readers can override it by sorting a heading. Clearing that sort restores the callback’s order.
 
-To reuse a table in a view with fixed ordering, call `$table->withoutSorting()`. To disable a single heading, use `$table->getColumn('joined')->withoutSorting()`. Passing `false` restores its configured sorting. A disabled sort is also ignored when it appears in a bookmarked URL.
+To reuse a table in a view with fixed ordering, call `$table->withoutSorting()`. To disable a single heading, use `$table->column('joined')->withoutSorting()`. Passing `false` restores its configured sorting. A disabled sort is also ignored when it appears in a bookmarked URL.
 
 In your local heading, place `DataTableSorting` inside `DataTableHeading`. It provides a button for sortable columns and displays the title as plain text for the others. A heading cycles through ascending, descending and the initial order. A column with a default direction switches directly between its two orders. Changing the sort keeps the search and filters and returns to the first page.
 

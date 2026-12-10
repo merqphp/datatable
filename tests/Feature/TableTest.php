@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
@@ -99,6 +100,94 @@ it('builds a class-defined table with additional and modified columns', function
             ],
             'pagination' => null,
         ]);
+});
+
+it('keeps the first name assigned to a column', function (?string $explicitName, string $expectedName) {
+    $column = Text::make('Email');
+    if ($explicitName !== null) {
+        $column->name($explicitName);
+        expect(fn () => $column->name('contact'))->toThrow(LogicException::class);
+    }
+
+    $table = Table::make([])->addColumn($column);
+    expect($column->getName())->toBe($expectedName)
+        ->and($column->name($expectedName))->toBe($column)
+        ->and(fn () => $column->name('contact'))->toThrow(LogicException::class)
+        ->and(fn () => $column->name(null))->toThrow(LogicException::class);
+
+    $table->withColumns(fn (ColumnCollection $columns) => $columns->append($column));
+    expect($table->column($expectedName))->toBe($column)
+        ->and($table->column('contact'))->toBeNull()
+        ->and($table->getColumns()->all())->toHaveCount(1);
+})->with([
+    'explicit name' => ['email', 'email'],
+    'generated name' => [null, 'col-01-email'],
+    'numeric name' => ['0', '0'],
+]);
+
+it('positions named columns around an existing column', function (string $method, array $expected) {
+    $name = Text::make('Name')->name('name');
+    $email = Text::make('Email')->name('email');
+    $team = Text::make('Team')->name('team');
+
+    $columns = ColumnCollection::of([$name, $email]);
+    $columns->{$method}('email', $team);
+    expect($columns->all()->keys()->all())->toBe($expected);
+
+    $columns = ColumnCollection::of([$team, $name, $email]);
+    $columns->{$method}('email', $team);
+    expect($columns->all()->keys()->all())->toBe($expected);
+
+    $replacement = Text::make('Work email')->name('email');
+    $columns->{$method}('email', $replacement);
+    expect($columns->all()->keys()->all())->toBe($expected)
+        ->and($columns->all()->get('email'))->toBe($replacement);
+
+    $columns->{$method}('missing', $name);
+    expect($columns->all()->last())->toBe($name)
+        ->and($columns->all())->toHaveCount(3);
+})->with([
+    ['before', ['name', 'team', 'email']],
+    ['after', ['name', 'email', 'team']],
+]);
+
+it('only builds a permission-gated column when access is granted', function (bool $allowed) {
+    Gate::define('view-primary-contact', fn (?object $user) => $allowed);
+    DB::enableQueryLog();
+
+    $table = new class extends Table
+    {
+        public function columns(): array
+        {
+            return [
+                Text::make('Name')->name('name'),
+                Gate::allows('view-primary-contact')
+                    ? Text::make('Primary contact')->name('contact')->link('/customers/'.Customer::query()->min('id'))
+                    : null,
+            ];
+        }
+    };
+
+    expect($table->column('contact') !== null)->toBe($allowed)
+        ->and(DB::getQueryLog())->toHaveCount($allowed ? 1 : 0);
+})->with([false, true]);
+
+it('skips null columns without changing their order or generated names', function () {
+    $table = Table::make([])
+        ->addColumn(null)
+        ->withColumns(null)
+        ->withColumns(collect([Text::make('First'), null, Text::make('Second')]))
+        ->withColumns(function (ColumnCollection $columns) {
+            $columns->add(null)
+                ->prepend(null)
+                ->append(null)
+                ->before('col-01-first', null)
+                ->after('col-02-second', null);
+        })
+        ->addColumn(Text::make('Third'));
+
+    expect($table->getColumns()->all()->keys()->all())
+        ->toBe(['col-01-first', 'col-02-second', 'col-03-third']);
 });
 
 it('keeps the column definitions when the source is empty', function () {

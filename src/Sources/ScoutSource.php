@@ -14,6 +14,7 @@ use Merq\DataTable\Contracts\Sortable;
 use Merq\DataTable\Contracts\Summarizable;
 use Merq\DataTable\Contracts\StreamsRows;
 use Merq\DataTable\Pagination;
+use Merq\DataTable\SortDirection;
 use Merq\DataTable\SourceResult;
 
 class ScoutSource implements Filterable, Paginatable, Sortable, Summarizable, ChecksExistence, StreamsRows
@@ -37,14 +38,14 @@ class ScoutSource implements Filterable, Paginatable, Sortable, Summarizable, Ch
         return new static($constraint($builder) ?? $builder);
     }
 
-    public function sorted(string|Closure $using, string $direction): static
+    public function sorted(string|Closure $using, SortDirection $direction): static
     {
         $builder = clone $this->builder;
         $builder->orders = [];
 
         return new static($using instanceof Closure
             ? ($using($builder, $direction) ?? $builder)
-            : $builder->orderBy($using, $direction));
+            : $builder->orderBy($using, $direction->value));
     }
 
     public function summarize(Closure $summary): mixed

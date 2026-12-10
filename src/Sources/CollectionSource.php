@@ -10,6 +10,7 @@ use Merq\DataTable\Contracts\Paginatable;
 use Merq\DataTable\Contracts\Sortable;
 use Merq\DataTable\Contracts\Summarizable;
 use Merq\DataTable\Pagination;
+use Merq\DataTable\SortDirection;
 use Merq\DataTable\SourceResult;
 
 class CollectionSource implements Filterable, Paginatable, Sortable, Summarizable, ChecksExistence
@@ -37,13 +38,13 @@ class CollectionSource implements Filterable, Paginatable, Sortable, Summarizabl
         return new static($constraint(new Collection($this->items)));
     }
 
-    public function sorted(string|Closure $using, string $direction): static
+    public function sorted(string|Closure $using, SortDirection $direction): static
     {
         $items = new Collection($this->items);
 
         return new static($using instanceof Closure
             ? $using($items, $direction)
-            : $items->sortBy($using, SORT_REGULAR, $direction === 'desc'));
+            : $items->sortBy($using, SORT_REGULAR, $direction === SortDirection::Descending));
     }
 
     public function summarize(Closure $summary): mixed

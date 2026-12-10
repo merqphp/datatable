@@ -23,9 +23,7 @@ class ColumnCollection
         $collection = new static;
 
         foreach ($columns as $column) {
-            if ($column !== null) {
-                $collection->add($column);
-            }
+            $collection->add($column);
         }
 
         return $collection;
@@ -34,9 +32,11 @@ class ColumnCollection
     /**
      * Add a column or replace one with the same name.
      */
-    public function add(Column $column): static
+    public function add(?Column $column): static
     {
-        $this->columns[$this->resolveColumnName($column)] = $column;
+        if ($column !== null) {
+            $this->columns[$this->resolveColumnName($column)] = $column;
+        }
 
         return $this;
     }
@@ -44,8 +44,12 @@ class ColumnCollection
     /**
      * Add or move a column to the end of the collection.
      */
-    public function append(Column $column): static
+    public function append(?Column $column): static
     {
+        if ($column === null) {
+            return $this;
+        }
+
         $name = $this->resolveColumnName($column);
 
         unset($this->columns[$name]);
@@ -58,8 +62,12 @@ class ColumnCollection
     /**
      * Add or move a column to the beginning of the collection.
      */
-    public function prepend(Column $column): static
+    public function prepend(?Column $column): static
     {
+        if ($column === null) {
+            return $this;
+        }
+
         $name = $this->resolveColumnName($column);
 
         $this->columns = [$name => $column] + $this->columns;
@@ -75,10 +83,27 @@ class ColumnCollection
     }
 
     /**
+     * Insert a column before another, or append it when the target is missing.
+     */
+    public function before(string $name, ?Column $column): static
+    {
+        return $this->insertRelativeTo($name, $column, before: true);
+    }
+
+    /**
      * Insert a column after another, or append it when the target is missing.
      */
-    public function after(string $name, Column $column): static
+    public function after(string $name, ?Column $column): static
     {
+        return $this->insertRelativeTo($name, $column, before: false);
+    }
+
+    private function insertRelativeTo(string $name, ?Column $column, bool $before): static
+    {
+        if ($column === null) {
+            return $this;
+        }
+
         if (! array_key_exists($name, $this->columns)) {
             return $this->append($column);
         }
@@ -98,9 +123,13 @@ class ColumnCollection
                 continue;
             }
 
+            if ($before && (string) $key === $name) {
+                $columns[$columnName] = $column;
+            }
+
             $columns[$key] = $existing;
 
-            if ((string) $key === $name) {
+            if (! $before && (string) $key === $name) {
                 $columns[$columnName] = $column;
             }
         }
@@ -112,7 +141,8 @@ class ColumnCollection
 
     protected function resolveColumnName(Column $column): string
     {
-        if ($name = $column->getName()) {
+        $name = $column->getName();
+        if ($name !== null) {
             return $name;
         }
 
@@ -121,6 +151,8 @@ class ColumnCollection
         do {
             $name = 'col-'.str_pad((string) $position++, 2, '0', STR_PAD_LEFT).'-'.Str::of($column->getTitle())->ascii()->kebab();
         } while (array_key_exists($name, $this->columns));
+
+        $column->name($name);
 
         return $name;
     }

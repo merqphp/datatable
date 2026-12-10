@@ -94,7 +94,7 @@ it('seeds uncontrolled selection once and respects eligibility, paging and scope
             'users' => Table::make([
                 ['id' => 1, 'name' => 'Ada'], ['id' => 2, 'name' => 'Ben'], ['id' => 3, 'name' => 'Cy'],
             ])->keyBy('id')->selectable(fn ($row) => $row['id'] !== 2)
-                ->column(Text::make('Name'))->searchable(['name'])->perPageOptions([2]),
+                ->addColumn(Text::make('Name'))->searchable(['name'])->perPageOptions([2]),
         ]));
     $box = fn ($id) => '#directory input[aria-label="Select row '.$id.'"]';
     visit("/{$frontend}/picker-test")

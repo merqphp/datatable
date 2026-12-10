@@ -2,6 +2,7 @@
 
 namespace Merq\DataTable;
 
+use Illuminate\Http\Request;
 use LogicException;
 use Merq\DataTable\Filters\Filter;
 use Merq\DataTable\Filters\Search;
@@ -9,6 +10,11 @@ use Merq\DataTable\Filters\Select;
 
 class FilterState
 {
+    /**
+     * Request being evaluated by this table.
+     */
+    public readonly Request $request;
+
     /**
      * @var array<string, bool> Visibility decisions for this request, keyed by filter name.
      */
@@ -40,7 +46,10 @@ class FilterState
          * Prefix used to read this table's fields from the query string.
          */
         protected string $prefix,
-    ) {}
+        ?Request $request = null,
+    ) {
+        $this->request = $request ?? request();
+    }
 
     /**
      * Read a normalized selection by its unprefixed name. Hidden and unknown filters return null.

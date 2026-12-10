@@ -54,7 +54,7 @@ it('isolates layouts by user and table and reconciles columns against the curren
         ->and($view($directory('customers'), 1)['layout']['entries'])->toBe([])
         ->and($view($table, null)['layout']['mode'])->toBe('client');
 
-    $table->exceptColumns('team')->column(Text::make('Projects')->name('projects'));
+    $table->exceptColumns('team')->addColumn(Text::make('Projects')->name('projects'));
     $table->saveLayout($request(1, ['layout' => [$email, $name]]));
     expect($view($table, 1)['layout']['entries'])->toBe([$email, $name])
         ->and($view($directory('staff'), 1)['layout']['entries'])->toBe([$team, $email, $name])

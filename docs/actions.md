@@ -1,19 +1,40 @@
 # Table actions
 
-Register an action on the table that owns it. A row action receives the original record even if checkbox selection is disabled. Call `bulk()` to place an action on the current selection. **Select all** includes eligible records on other pages and preserves unchecked exceptions.
+Define the actions available on every instance of a table in its `actions()` method. A row action receives the original record even if checkbox selection is disabled.
+
+```php
+use Merq\DataTable\Action;
+use Merq\DataTable\Table;
+
+class UsersTable extends Table
+{
+    public function actions(): array
+    {
+        return [
+            Action::link('detail', 'Open detail', fn ($user) => route('users.show', $user)),
+            Action::event('inspect', 'Inspect user', 'directory:inspect'),
+        ];
+    }
+}
+```
+
+Use `addAction()` to add an action to one instance, or `withActions()` to add several. Reusing a name replaces the action in its original position. To customize an existing action, look it up by name with `action()`.
 
 ```php
 use Illuminate\Http\Request;
 use Merq\DataTable\Action;
 
-$table->action(Action::link('detail', 'Open detail', fn ($user) => route('users.show', $user)))
-    ->action(Action::event('inspect', 'Inspect user', 'directory:inspect'))
-    ->action(Action::server('deactivate', 'Deactivate selected', $deactivateUsers)
+$table->addAction(
+    Action::server('deactivate', 'Deactivate selected', $deactivateUsers)
         ->bulk()
         ->can(fn (Request $request) => $request->user()?->can('manage-directory') ?? false)
         ->forRows(fn ($user) => $user->active)
-        ->confirm('Deactivate the selected users?'));
+);
+
+$table->action('deactivate')?->confirm('Deactivate the selected users?');
 ```
+
+Call `bulk()` to apply an action to the current selection. **Select all** includes eligible records on other pages and preserves unchecked exceptions.
 
 A server handler receives the row and request, or a Laravel lazy collection of selected records and the request for a bulk action. If updating records can change which records match, collect the keys before updating. Use a transaction when the changes must succeed together.
 

@@ -17,6 +17,7 @@ use Merq\DataTable\Contracts\Summarizable;
 use Merq\DataTable\Contracts\StreamsRows;
 use Merq\DataTable\CursorPagination;
 use Merq\DataTable\Pagination;
+use Merq\DataTable\SortDirection;
 use Merq\DataTable\SourceResult;
 
 class EloquentSource implements Filterable, Paginatable, CursorPaginatable, Sortable, Summarizable, ChecksExistence, StreamsRows
@@ -41,13 +42,13 @@ class EloquentSource implements Filterable, Paginatable, CursorPaginatable, Sort
     /**
      * Replace the ordering on a clone of the query.
      */
-    public function sorted(string|Closure $using, string $direction): static
+    public function sorted(string|Closure $using, SortDirection $direction): static
     {
         $builder = (clone $this->builder)->reorder();
 
         return new static($using instanceof Closure
             ? ($using($builder, $direction) ?? $builder)
-            : $builder->orderBy($using, $direction));
+            : $builder->orderBy($using, $direction->value));
     }
 
     public function getBuilder(): Builder

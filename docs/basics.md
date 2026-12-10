@@ -61,7 +61,7 @@ class UsersController extends Controller
 
 ## Render the table
 
-On the `Users/Index` page, pass `users` to the `table` prop of your local `DataTable` component. You can reuse this component on any page that receives a table. See [Compose a DataTable](./frontend-table.md#table-layout) for its implementation.
+On the `Users/Index` page, pass `users` to the `table` prop of your local `DataTable` component. You can reuse this component on any page that receives a table.
 
 ::: code-group
 

@@ -8,8 +8,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\LazyCollection;
 use Inertia\Inertia;
 use Inertia\Response;
 use Laravel\Scout\Builder as ScoutBuilder;
@@ -70,7 +68,7 @@ class UsersController extends Controller
             ->withQueryPrefix($active ? 'active_' : 'inactive_')
             ->keyBy('id')
             ->selectable()
-            ->column(Text::make('Name')->sortable())
+            ->addColumn(Text::make('Name')->sortable())
             ->searchable(['name'])
             ->perPageOptions([2, 5, 10]);
     }
@@ -82,18 +80,9 @@ class UsersController extends Controller
 
         return UserTable::make($users)
             ->rememberLayout('users.directory')
-            ->action(Action::link('detail', 'Open detail', fn ($user) => route('users.detail', [
+            ->addAction(Action::link('detail', 'Open detail', fn ($user) => route('users.detail', [
                 'frontend' => $request->route('frontend'), 'source' => $source, 'user' => data_get($user, 'id'),
             ])))
-            ->action(Action::server('deactivate', 'Deactivate selected', function (LazyCollection $records) {
-                // Snapshot the keys before an update can change membership of a filtered result.
-                DB::transaction(function () use ($records) {
-                    $ids = $records->keys()->all();
-                    foreach (array_chunk($ids, 500) as $chunk) {
-                        User::query()->whereKey($chunk)->where('active', true)->update(['active' => false]);
-                    }
-                });
-            })->bulk()->confirm('Deactivate the selected users?'))
             ->selectionScope('users:'.$source)
             ->keyBy('id')
             ->highlight(fn ($user) => data_get($user, 'active') ? null : 'inactive')

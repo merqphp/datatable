@@ -6,6 +6,7 @@ use Closure;
 use Illuminate\Support\Str;
 use Illuminate\Support\Traits\Conditionable;
 use InvalidArgumentException;
+use LogicException;
 use Merq\DataTable\Concerns\HasColumnWidths;
 use Merq\DataTable\Concerns\HasDisplayCondition;
 
@@ -16,9 +17,19 @@ abstract class Column
     use HasDisplayCondition;
 
     /**
-     * Explicit column ID. The column collection generates an ID when omitted.
+     * Stable identifier, assigned explicitly or by the first collection to register this column.
      */
     protected ?string $name = null;
+
+    /**
+     * Registered renderer to use instead of this column type's default.
+     */
+    protected ?string $renderer = null;
+
+    /**
+     * @var array<string, mixed> Overrides for props returned by toView().
+     */
+    protected array $extraProps = [];
 
     /**
      * Source attribute or ordering callback. Null disables sorting for this column.
@@ -50,16 +61,20 @@ abstract class Column
      */
     protected bool $summarizeAll = false;
 
+    /**
+     * Source attribute or row callback. Defaults to the initial heading in snake case.
+     */
+    protected string|Closure $attribute;
+
     public function __construct(
         /**
          * Heading displayed above this column.
          */
         protected string $title,
-        /**
-         * Source attribute or row callback. Null uses the snake-case column title.
-         */
-        protected string|Closure|null $attribute = null,
-    ) {}
+        string|Closure|null $attribute = null,
+    ) {
+        $this->attribute = $attribute ?? Str::snake($title);
+    }
 
     public static function make(string $title, string|Closure|null $attribute = null): static
     {
@@ -78,8 +93,15 @@ abstract class Column
         return $this->title;
     }
 
+    /**
+     * @throws LogicException If an assigned name is changed or cleared.
+     */
     public function name(?string $name): static
     {
+        if ($this->name !== null && $this->name !== $name) {
+            throw new LogicException("The column name [{$this->name}] cannot be changed.");
+        }
+
         $this->name = $name;
 
         return $this;
@@ -153,7 +175,30 @@ abstract class Column
     }
 
     /**
-     * Return the key used to register this cell renderer in the frontend.
+     * Use a registered renderer for this column's cells and footer summary.
+     * Pass null to restore the column type's default.
+     */
+    public function renderUsing(?string $component): static
+    {
+        $this->renderer = $component;
+
+        return $this;
+    }
+
+    /**
+     * Merge props into the renderer's props. Later values replace earlier ones with the same key.
+     *
+     * @param  array<string, mixed>  $props
+     */
+    public function withProps(array $props): static
+    {
+        $this->extraProps = array_replace($this->extraProps, $props);
+
+        return $this;
+    }
+
+    /**
+     * Return the registered name of this column type's default frontend renderer.
      */
     abstract public function component(): string;
 
@@ -162,12 +207,9 @@ abstract class Column
      */
     abstract public function toView(mixed $value, mixed $resource): array;
 
-    /**
-     * Resolve the attribute or callback, falling back to the title in snake case.
-     */
     protected function getAttribute(): string|Closure
     {
-        return $this->attribute ?? Str::snake($this->title);
+        return $this->attribute;
     }
 
     public function resolveValue(mixed $resource): mixed
@@ -230,8 +272,8 @@ abstract class Column
     {
         return [
             'column' => $id,
-            'component' => $this->component(),
-            'props' => (object) $this->toView($value, $resource),
+            'component' => $this->renderer ?? $this->component(),
+            'props' => (object) array_replace($this->toView($value, $resource), $this->extraProps),
         ];
     }
 }

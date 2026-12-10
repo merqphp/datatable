@@ -4,17 +4,30 @@ export default defineConfig({
   title: 'DataTable',
   description: 'Headless tables for Laravel and Inertia.',
   lang: 'en-US',
+  // Keep the earlier guides out of the published documentation pending review.
+  srcExclude: [
+    'actions.md',
+    'column-settings.md',
+    'data-sources.md',
+    'frontend-table.md',
+    'row-selection.md',
+    'search-and-filters.md',
+  ],
   themeConfig: {
     sidebar: [
-      { text: 'Introduction', link: '/' },
-      { text: 'Installation', link: '/installation' },
-      { text: 'Basics', link: '/basics' },
-      { text: 'Data sources', link: '/data-sources' },
-      { text: 'Compose a DataTable', link: '/frontend-table' },
-      { text: 'Row resources and selection', link: '/row-selection' },
-      { text: 'Table actions', link: '/actions' },
-      { text: 'Table settings', link: '/column-settings' },
-      { text: 'Search and filters', link: '/search-and-filters' },
+      {
+        text: 'Essentials',
+        items: [
+          { text: 'Introduction', link: '/' },
+          { text: 'Installation', link: '/installation' },
+          { text: 'Basics', link: '/basics' },
+          { text: 'Columns', link: '/columns' },
+        ],
+      },
+      {
+        text: 'Advanced concepts',
+        items: [{ text: 'Custom columns', link: '/advanced/custom-columns' }],
+      },
     ],
     search: {
       provider: 'local',

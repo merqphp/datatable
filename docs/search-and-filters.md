@@ -13,7 +13,7 @@ use Merq\DataTable\Table;
 
 $table = Table::make(Order::query())
     ->searchable(['reference', 'customer_name'])
-    ->filter(
+    ->addFilter(
         Select::make('Status', 'status')
             ->options(['open' => 'Open', 'paid' => 'Paid', 'cancelled' => 'Cancelled'])
             ->multiple()
@@ -78,7 +78,7 @@ $query = Order::query()->selectRaw('customer_id, count(*) as orders_count')
     ->groupBy('customer_id')->orderBy('customer_id');
 
 $table = Table::make($query)->keyBy('customer_id')
-    ->filter(NumberRange::make('Order count', 'orders_count')->having(DB::raw('count(*)')));
+    ->addFilter(NumberRange::make('Order count', 'orders_count')->having(DB::raw('count(*)')));
 ```
 
 Use `->having()` without an argument on databases that accept a select alias in the HAVING clause. For a collection of precomputed rows, the filter compares the named attribute.
@@ -110,12 +110,12 @@ $paid = fn (FilterState $filters) => $filters->value('status') === 'paid';
 $table->withFilters([
     Select::make('Status', 'status')->options(['open' => 'Open', 'paid' => 'Paid']),
     DateRange::make('Paid on', 'paid_at')->displayWhen($paid),
-])->column(Text::make('Paid on', 'paid_at')->name('paid_at')->displayWhen($paid));
+])->addColumn(Text::make('Paid on', 'paid_at')->name('paid_at')->displayWhen($paid));
 ```
 
 Use `value('status')` for a specific selection and `isApplied('status')` for any active selection, including a Boolean **No**. A multiple-select value is an array. Read filters by their configured names even on a prefixed table. Use `value('search')` to read the current search term. A dependency can appear anywhere in the definition list, and a chain of dependencies must be free of cycles.
 
-`displayUnless($condition)` reverses the condition. Both methods also accept a boolean, such as a permission check. A new condition replaces the previous one. Pass `null` to remove it.
+`displayUnless($condition)` reverses the condition. Both methods also accept a boolean, such as a permission check. A closure can receive the current `Illuminate\Http\Request` as its second argument to check the viewer or route. A new condition replaces the previous one. Pass `null` to remove it.
 
 A hidden filter has no effect on results or on other filters. A bookmarked selection takes effect again if its control reappears. **Clear filters** also clears submitted selections for conditionally hidden filters. Hidden columns are omitted from the table, its summaries and the available sort orders.
 
@@ -128,13 +128,13 @@ $table = OrderTable::make($orders)
     ->onlyFilters(['status', 'paid_at'])
     ->onlyColumns(['reference', 'status', 'paid_at']);
 
-$table->getFilter('paid_at')?->displayWhen($paid);
-$table->getColumn('reference')?->title('Order number');
+$table->filter('paid_at')?->displayWhen($paid);
+$table->column('reference')?->title('Order number');
 ```
 
 `onlyFilters()` and `onlyColumns()` take a name or list of names. Repeated calls add names and preserve the original display order. Use `exceptFilters()` and `exceptColumns()` to exclude names, including ones previously allowed. Give columns an explicit `name()` when targeting them across table variants.
 
-`withoutFilter()` disables all filter widgets and their constraints. Text search remains available. `withoutColumns()` hides every column. Pass `false` to either method to restore the configured selection. Use `filter()` or `column()` to replace a definition registered under the same name.
+`withoutFilter()` disables all filter widgets and their constraints. Text search remains available. `withoutColumns()` hides every column. Pass `false` to either method to restore the configured selection. Use `addFilter()` or `addColumn()` to replace a definition registered under the same name.
 
 <SyncedCodeGroups>
 

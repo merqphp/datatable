@@ -12,11 +12,68 @@ trait HasActions
      */
     protected array $tableActions = [];
 
-    public function action(Action $action): static
+    /**
+     * Whether the class definitions have been merged with the instance's actions.
+     */
+    protected bool $actionsResolved = false;
+
+    /**
+     * Define the default actions in display order.
+     *
+     * @return array<array-key, Action|null>
+     */
+    public function actions(): array
+    {
+        return [];
+    }
+
+    /**
+     * Add an action or replace one with the same name in its original position.
+     */
+    public function addAction(Action $action): static
     {
         $this->tableActions[$action->name] = $action;
 
         return $this;
+    }
+
+    /**
+     * @param  iterable<array-key, Action|null>  $actions
+     */
+    public function withActions(iterable $actions): static
+    {
+        foreach ($actions as $action) {
+            if ($action !== null) {
+                $this->addAction($action);
+            }
+        }
+
+        return $this;
+    }
+
+    public function action(string $name): ?Action
+    {
+        return $this->resolvedActions()[$name] ?? null;
+    }
+
+    /**
+     * @return array<string, Action>
+     */
+    protected function resolvedActions(): array
+    {
+        if (! $this->actionsResolved) {
+            $defaults = [];
+            foreach ($this->actions() as $action) {
+                if ($action !== null) {
+                    $defaults[$action->name] = $action;
+                }
+            }
+
+            $this->tableActions = array_replace($defaults, $this->tableActions);
+            $this->actionsResolved = true;
+        }
+
+        return $this->tableActions;
     }
 
     /**
@@ -25,7 +82,7 @@ trait HasActions
     public function runAction(Request $request): mixed
     {
         $validated = $request->validate(['action' => ['required', 'string']]);
-        $action = $this->tableActions[$validated['action']] ?? null;
+        $action = $this->action($validated['action']);
         abort_unless($action && $action->type === 'server', 404);
 
         if ($action->isBulk()) {
@@ -51,7 +108,7 @@ trait HasActions
     protected function renderActions(Request $request, bool $bulk, mixed $row = null): array
     {
         $views = [];
-        foreach ($this->tableActions as $action) {
+        foreach ($this->resolvedActions() as $action) {
             if ($action->isBulk() === $bulk && ($view = $action->toView($request, $row)) !== null) {
                 $views[] = $view;
             }

@@ -18,9 +18,9 @@ Route::get('/{frontend}/users/{source?}', UsersController::class)
 Route::get('/{frontend}/composition', fn (string $frontend) => Inertia::render($frontend === 'vue-reka' ? 'Reka/Composition' : 'Composition', [
     'table' => Table::make(['ada' => ['name' => 'Ada Lovelace', 'status' => 'active']])
         ->selectable()
-        ->column(Text::make('Name'))
+        ->addColumn(Text::make('Name'))
         ->searchable(['name'])
-        ->filter(Select::make('Status', 'status')->options(['active' => 'Active']))
+        ->addFilter(Select::make('Status', 'status')->options(['active' => 'Active']))
         ->paginate(false),
 ]))
     ->whereIn('frontend', ['react', 'vue', 'vue-reka'])
